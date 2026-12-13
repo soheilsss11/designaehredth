@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v5.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v6.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -30,6 +30,16 @@ class RebuiltDocumentTests(unittest.TestCase):
         self.assertTrue(first.xpath('.//w:pPr/w:bidi', namespaces=NS))
         self.assertEqual(first.xpath('string(.//w:spacing/@w:line)', namespaces=NS), '280')
         self.assertEqual(first.xpath('string(.//w:rFonts/@w:cs)', namespaces=NS), 'Vazirmatn')
+
+    def test_filled_shapes_contain_centered_editable_text(self):
+        shapes = self.xml.xpath('//v:shape[v:fill and v:textbox]', namespaces=NS)
+        self.assertGreater(len(shapes), 700)
+        self.assertTrue(all('v-text-anchor:middle' in s.get('style') and
+                            s.xpath('.//w:jc[@w:val="center"]', namespaces=NS)
+                            for s in shapes))
+        table_cells = self.pages[10].xpath('.//v:shape[v:fill and v:textbox]', namespaces=NS)
+        texts = [s.xpath('string(.//w:t)', namespaces=NS) for s in table_cells]
+        self.assertTrue(any('تشخیص نقش کنونی' in t and 'درخواست های مرتبط تر' in t for t in texts))
 
     def test_page_two_retains_low_opacity_pattern(self):
         self.assertEqual(len(self.pages[1].xpath('.//v:fill[@opacity="0.0300"]', namespaces=NS)), 1658)

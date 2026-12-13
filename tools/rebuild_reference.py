@@ -16,7 +16,7 @@ def color(c):
  return '#'+''.join(f'{max(0,min(255,round(x*255))):02X}' for x in c[:3]) if c else '#000000'
 def style(x,y,w,h,z):
  return f'position:absolute;margin-left:{x:.2f}pt;margin-top:{y:.2f}pt;width:{w:.2f}pt;height:{h:.2f}pt;z-index:{z};mso-position-horizontal-relative:page;mso-position-vertical-relative:page'
-def pathshape(d,idx,z,opacity=1):
+def pathshape(d,idx,z,opacity=1,content=None):
  rect=d['rect'];x,y=rect.x0,rect.y0; w=max(rect.width,.1);h=max(rect.height,.1)
  def point(p): return f'{round((p.x-x)*100)},{round((p.y-y)*100)}'
  parts=[];current=None
@@ -32,7 +32,15 @@ def pathshape(d,idx,z,opacity=1):
  parts.append('e'); path=' '.join(parts)
  if not d['items']:return ''
  fill=d.get('fill');stroke=d.get('color');width=d.get('width') or .25
- return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" /></v:shape></w:pict>'
+ inner=''
+ if content:
+  content.sort(key=lambda line:(line['bbox'][1],-line['bbox'][2]))
+  text=' '.join(textnorm(''.join(span['text'] for span in line['spans'])).strip() for line in content)
+  main=max([span for line in content for span in line['spans']],key=lambda item:len(item['text']))
+  size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
+  inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
+ extra=';v-text-anchor:middle' if content else ''
+ return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}{extra}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" />{inner}</v:shape></w:pict>'
 def textbox(line,idx,z):
  spans=line['spans']; txt=line.get('combined_text') or textnorm(''.join(s['text'] for s in spans)).strip()
  if not txt:return ''
@@ -73,6 +81,33 @@ def match_numbered_circles(drawings, blocks):
     pairs[matches[0][0]]=line;used.add(id(line))
  return pairs,used
 
+def match_shape_text(drawings, blocks, circle_indices, circle_lines):
+ # Assign each line only to the smallest plausible enclosing filled shape.
+ # Exclude page backgrounds, very large areas, transparent ornaments, and the
+ # already handled numbered circles. Lines in the same shape become one box.
+ shapes=[]
+ for i,d in enumerate(drawings):
+  r=d['rect']; area=r.get_area()
+  if i not in circle_indices and d.get('fill') and 100<area<60000 and r.width>10 and r.height>9:
+   shapes.append((i,d,area))
+ matches={};used=set()
+ for block in blocks:
+  if block['type']!=0:continue
+  for line in block['lines']:
+   if id(line) in circle_lines:continue
+   text=''.join(s['text'] for s in line['spans']).strip()
+   if not text:continue
+   rect=fitz.Rect(line['bbox']); area=max(rect.get_area(),1)
+   candidates=[]
+   for i,d,da in shapes:
+    r=d['rect']; overlap=(r & rect).get_area()/area
+    if r.width>=rect.width*.9 and r.height>=rect.height*.9 and overlap>=.85:
+     candidates.append((da,i))
+   if candidates:
+    _,idx=min(candidates)
+    matches.setdefault(idx,[]).append(line);used.add(id(line))
+ return matches,used
+
 idx=0;cnt=[0,0,0]
 for n,page in enumerate(f):
  p=doc.add_paragraph();p.paragraph_format.page_break_before=n>0;p.paragraph_format.line_spacing_rule=WD_LINE_SPACING.EXACTLY;p.paragraph_format.line_spacing=Pt(1);p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0)
@@ -82,13 +117,15 @@ for n,page in enumerate(f):
  blocks=page.get_text('dict')['blocks']
  drawings=page.get_drawings()
  numbered,used_lines=match_numbered_circles(drawings,blocks)
+ shape_text,shape_lines=match_shape_text(drawings,blocks,numbered,used_lines)
+ used_lines |= shape_lines
  for local_index, d in enumerate(drawings):
   # The second page contains two form XObjects at 3% opacity. MuPDF's
   # flattened drawing list omits their parent transparency. The first is
   # hidden by the opaque gray rectangle, while the second stays visible.
   if n==1 and 1<=local_index<1659: continue
   opacity=.03 if n==1 and 1660<=local_index<=3317 else 1
-  idx+=1; raw=(numbered_circle(d,numbered[local_index],idx,local_index+1) if local_index in numbered else pathshape(d,idx,local_index+1,opacity))
+  idx+=1; raw=(numbered_circle(d,numbered[local_index],idx,local_index+1) if local_index in numbered else pathshape(d,idx,local_index+1,opacity,shape_text.get(local_index)))
   if raw:run._r.append(parse_xml(raw));cnt[0]+=1
  for image_index, b in enumerate([b for b in blocks if b['type']==1]):
   # On the cover, the second image is an unclipped image nested inside the
@@ -143,5 +180,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v5.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v6.docx')
 print('done',len(f),cnt)
