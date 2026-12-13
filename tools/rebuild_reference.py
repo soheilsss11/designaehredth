@@ -62,11 +62,12 @@ def textbox(line,idx,z):
  bold=bool(main['flags']&16) or size>14; rtl=any('\u0600'<=c<='\u06ff' for c in txt)
  # Only prose gets full justification; labels and headings keep their alignment.
  prose=rtl and (line.get('line_count',1)>1 or (len(txt)>=80 and x1-x0>=220 and size<=12.5))
- align='both' if prose else ('right' if rtl else 'left')
+ # In Word w:jc left means the leading (right-hand) edge when w:bidi is set.
+ align='both' if prose else 'left'
  if line.get('toc_row'):
   # Page 5 is a fixed row grid. One common right edge and a fixed height
   # prevent Word's auto-fitting from moving or overlapping adjacent rows.
-  x=88.48; width=340; height=20; leading=15; align='right'
+  x=88.48; width=340; height=20; leading=15; align='left'
  fit='f' if line.get('toc_row') else 't'
  return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:{fit}{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Peyda" w:hAnsi="Peyda" w:eastAsia="Peyda" w:cs="Peyda" w:hint="cs"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
@@ -200,5 +201,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v8.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v9.docx')
 print('done',len(f),cnt)

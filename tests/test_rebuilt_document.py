@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v8.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v9.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -54,7 +54,8 @@ class RebuiltDocumentTests(unittest.TestCase):
             self.assertIn('direction:rtl', row.xpath('string(.//v:textbox/@style)', namespaces=NS))
             self.assertTrue(row.xpath('.//w:pPr/w:bidi', namespaces=NS))
             self.assertTrue(row.xpath('.//w:rPr/w:rtl', namespaces=NS))
-            self.assertEqual(row.xpath('string(.//w:jc/@w:val)', namespaces=NS), 'right')
+            # With w:bidi, Word's logical left means the physical right edge.
+            self.assertEqual(row.xpath('string(.//w:jc/@w:val)', namespaces=NS), 'left')
             positions.append(float(re.search(r'margin-top:([0-9.]+)pt', style).group(1)))
         self.assertTrue(all(abs((b-a)-24.996)<.02 for a,b in zip(positions,positions[1:])))
 
