@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v6.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v7.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -40,6 +40,24 @@ class RebuiltDocumentTests(unittest.TestCase):
         table_cells = self.pages[10].xpath('.//v:shape[v:fill and v:textbox]', namespaces=NS)
         texts = [s.xpath('string(.//w:t)', namespaces=NS) for s in table_cells]
         self.assertTrue(any('تشخیص نقش کنونی' in t and 'درخواست های مرتبط تر' in t for t in texts))
+
+    def test_page_five_rows_share_a_fixed_grid(self):
+        import re
+        shapes = self.pages[4].xpath('.//v:shape[v:textbox and not(v:fill)]', namespaces=NS)
+        rows = [s for s in shapes if 'margin-left:88.48pt' in s.get('style', '')]
+        self.assertEqual(len(rows), 11)
+        positions = []
+        for row in rows:
+            style = row.get('style')
+            self.assertIn('width:340.00pt;height:20.00pt', style)
+            self.assertEqual(row.xpath('string(.//v:textbox/@style)', namespaces=NS), 'mso-fit-shape-to-text:f')
+            positions.append(float(re.search(r'margin-top:([0-9.]+)pt', style).group(1)))
+        self.assertTrue(all(abs((b-a)-24.996)<.02 for a,b in zip(positions,positions[1:])))
+
+    def test_section_number_order_and_separator(self):
+        for page,expected in ((9,'۱-۱. چه اتفاقی باید بیفتد؟'),(11,'۱-۲.'),(45,'۱-۱۴.'),(54,'۲-۴.')):
+            texts = self.pages[page].xpath('.//w:txbxContent//w:t/text()', namespaces=NS)
+            self.assertTrue(any(text.startswith(expected) for text in texts), (page+1, texts))
 
     def test_page_two_retains_low_opacity_pattern(self):
         self.assertEqual(len(self.pages[1].xpath('.//v:fill[@opacity="0.0300"]', namespaces=NS)), 1658)

@@ -1,4 +1,4 @@
-import io, math, unicodedata, sys, statistics
+import io, math, unicodedata, sys, statistics, re
 import fitz
 from docx import Document
 from docx.shared import Pt
@@ -12,6 +12,16 @@ translate=str.maketrans({'Ƽ':'ر','ƽ':'ر','ƭ':'ی','Ƹ':'ی','ƾ':'ز','Ʃ':
 
 def textnorm(text):
  return unicodedata.normalize('NFKC',text.translate(translate)).replace('\u0640','')
+def clean_pdf_line(raw):
+ # Illustrator placed the hierarchical number after the title in the
+ # extraction stream, with the first/second level in visual order.
+ match=re.search(r'([۰-۹٠-٩0-9]+)ـ([۰-۹٠-٩0-9]+)\s*$',raw)
+ if match and re.match(r'^\s*\.',raw):
+  title=textnorm(raw[:match.start()]).strip()
+  title=re.sub(r'^\.\s*','',title)
+  return f'{match.group(2)}-{match.group(1)}. {title}'
+ return textnorm(raw).strip()
+
 def color(c):
  return '#'+''.join(f'{max(0,min(255,round(x*255))):02X}' for x in c[:3]) if c else '#000000'
 def style(x,y,w,h,z):
@@ -35,14 +45,14 @@ def pathshape(d,idx,z,opacity=1,content=None):
  inner=''
  if content:
   content.sort(key=lambda line:(line['bbox'][1],-line['bbox'][2]))
-  text=' '.join(textnorm(''.join(span['text'] for span in line['spans'])).strip() for line in content)
+  text=' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content)
   main=max([span for line in content for span in line['spans']],key=lambda item:len(item['text']))
   size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
   inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
  extra=';v-text-anchor:middle' if content else ''
  return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}{extra}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" />{inner}</v:shape></w:pict>'
 def textbox(line,idx,z):
- spans=line['spans']; txt=line.get('combined_text') or textnorm(''.join(s['text'] for s in spans)).strip()
+ spans=line['spans']; txt=line.get('combined_text') or clean_pdf_line(''.join(s['text'] for s in spans))
  if not txt:return ''
  x0,y0,x1,y1=line['bbox']; main=max(spans,key=lambda s:len(s['text'])); size=main['size']; cl=f'{main["color"]:06X}'
  # Use the PDF paragraph bounds, with a little room for the new font.
@@ -53,7 +63,12 @@ def textbox(line,idx,z):
  # Only prose gets full justification; labels and headings keep their alignment.
  prose=rtl and (line.get('line_count',1)>1 or (len(txt)>=80 and x1-x0>=220 and size<=12.5))
  align='both' if prose else ('right' if rtl else 'left')
- return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:t"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
+ if line.get('toc_row'):
+  # Page 5 is a fixed row grid. One common right edge and a fixed height
+  # prevent Word's auto-fitting from moving or overlapping adjacent rows.
+  x=88.48; width=340; height=20; leading=15; align='right'
+ fit='f' if line.get('toc_row') else 't'
+ return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:{fit}"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
 def numbered_circle(d, line, idx, z):
  r=d['rect']; x,y,w,h=r.x0,r.y0,r.width,r.height
@@ -172,7 +187,12 @@ for n,page in enumerate(f):
   if len(group)>1:
    box=fitz.Rect(first['bbox'])
    for line in group[1:]: box |= fitz.Rect(line['bbox'])
-   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(textnorm(''.join(s['text'] for s in line['spans'])).strip() for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
+   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(clean_pdf_line(''.join(s['text'] for s in line['spans'])) for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
+  if n==4 and len(group)==1 and 194 < first['bbox'][1] < 446 and abs(first['bbox'][2]-428.475)<1 and abs(first['spans'][0]['size']-12)<.2:
+   first=dict(first)
+   row=round((first['bbox'][1]-194.926)/24.996)
+   first['bbox']=(first['bbox'][0],194.926+row*24.996,first['bbox'][2],first['bbox'][3])
+   first['toc_row']=True
   # Correct the mixed English/Persian extraction order in the first
   # paragraph of page 4, which the PDF stores out of reading order.
   if n==3 and 190 < first['bbox'][1] < 194:
@@ -180,5 +200,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v6.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v7.docx')
 print('done',len(f),cnt)
