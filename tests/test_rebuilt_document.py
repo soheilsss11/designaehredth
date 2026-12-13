@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v9.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v10.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -63,6 +63,23 @@ class RebuiltDocumentTests(unittest.TestCase):
         for page,expected in ((9,'۱-۱. چه اتفاقی باید بیفتد؟'),(11,'۱-۲.'),(45,'۱-۱۴.'),(54,'۲-۴.')):
             texts = self.pages[page].xpath('.//w:txbxContent//w:t/text()', namespaces=NS)
             self.assertTrue(any(text.startswith(expected) for text in texts), (page+1, texts))
+
+    def test_persian_quotes_are_balanced_and_logical(self):
+        texts = self.xml.xpath('//w:txbxContent//w:t/text()', namespaces=NS)
+        quoted = [text for text in texts if '«' in text or '»' in text]
+        self.assertGreaterEqual(len(quoted), 35)
+        for text in quoted:
+            depth = 0
+            for char in text:
+                if char == '«': depth += 1
+                elif char == '»':
+                    depth -= 1
+                    self.assertGreaterEqual(depth, 0, text)
+            self.assertEqual(depth, 0, text)
+        page13 = self.pages[12].xpath('.//w:txbxContent//w:t/text()', namespaces=NS)
+        self.assertIn('«توسعه فرصت های سرمایه گذاری و کسب وکار در هوش مصنوعی با نگاه سازمانی.»', page13)
+        page93 = self.pages[92].xpath('.//w:txbxContent//w:t/text()', namespaces=NS)
+        self.assertTrue(any('نمونه «۸۸ به ۱»، تعریف شاخص ها' in t for t in page93))
 
     def test_page_two_retains_low_opacity_pattern(self):
         self.assertEqual(len(self.pages[1].xpath('.//v:fill[@opacity="0.0300"]', namespaces=NS)), 1658)

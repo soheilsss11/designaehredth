@@ -20,7 +20,24 @@ def clean_pdf_line(raw):
   title=textnorm(raw[:match.start()]).strip()
   title=re.sub(r'^\.\s*','',title)
   return f'{match.group(2)}-{match.group(1)}. {title}'
- return textnorm(raw).strip()
+ value=textnorm(raw).strip()
+ # Illustrator sometimes extracts the closing quote and final punctuation
+ # before the opening quote and text, despite their opposite visual placement.
+ if value.startswith('«.»'):
+  value='»'+value[3:].strip()+'.«'
+ elif value.startswith('«') and '»' in value[1:]:
+  before, after=value[1:].split('»',1)
+  value=before+'»'+after+'«'
+ # At the end of a visually justified PDF line, punctuation may have been
+ # extracted as the first character. Restore it before joining line fragments.
+ if re.match(r'^[.،,:;][^\s]',value) or re.match(r'^[،,][\s]+',value):
+  mark=value[0]; value=value[1:].strip()+mark
+ return value
+
+def logical_quotes(value):
+ # The PDF emits typographic guillemets in visual rather than logical order.
+ # Convert source-opening » and source-closing « into logical Persian «…».
+ return value.translate(str.maketrans({'»':'«','«':'»'}))
 
 def color(c):
  return '#'+''.join(f'{max(0,min(255,round(x*255))):02X}' for x in c[:3]) if c else '#000000'
@@ -45,7 +62,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
  inner=''
  if content:
   content.sort(key=lambda line:(line['bbox'][1],-line['bbox'][2]))
-  text=' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content)
+  text=logical_quotes(' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content))
   main=max([span for line in content for span in line['spans']],key=lambda item:len(item['text']))
   size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
   inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Peyda" w:hAnsi="Peyda" w:eastAsia="Peyda" w:cs="Peyda" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
@@ -54,6 +71,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
 def textbox(line,idx,z):
  spans=line['spans']; txt=line.get('combined_text') or clean_pdf_line(''.join(s['text'] for s in spans))
  if not txt:return ''
+ txt=logical_quotes(txt)
  x0,y0,x1,y1=line['bbox']; main=max(spans,key=lambda s:len(s['text'])); size=main['size']; cl=f'{main["color"]:06X}'
  # Use the PDF paragraph bounds, with a little room for the new font.
  x=max(0,x0-2); y=max(0,y0-1); width=min(595.276-x,max(x1-x0+5,12))
@@ -166,7 +184,7 @@ for n,page in enumerate(f):
  lines.sort(key=lambda line:(round(line['bbox'][1],1),-line['bbox'][2]))
  groups=[]
  for line in lines:
-  x0,y0,x1,y1=line['bbox']; txt=textnorm(''.join(x['text'] for x in line['spans'])).strip()
+  x0,y0,x1,y1=line['bbox']; txt=clean_pdf_line(''.join(x['text'] for x in line['spans']))
   span=max(line['spans'],key=lambda x:len(x['text'])); eligible=7<=span['size']<=12.5 and len(txt)>=1 and any('\u0600'<=ch<='\u06ff' for ch in txt)
   chosen=None
   if eligible and groups:
@@ -180,6 +198,11 @@ for n,page in enumerate(f):
     if (g[0].get('_eligible',False) and 8<gap<19 and abs(x1-lx1)<4 and abs(span['size']-ls['size'])<.4 and groupwidth>=125 and lx1-lx0>=groupwidth*.73 and span['color']==ls['color']):
      candidates.append((abs(x1-lx1),gap,g))
    if candidates: chosen=min(candidates,key=lambda c:(c[0],c[1]))[2]
+  # This PDF line has a closing quote, a comma and the quoted number
+  # extracted in visual fragments. Restore the verified logical sequence.
+  if n==92 and 260 < y0 < 263 and '۸۸' in txt:
+   line=dict(line)
+   line['_corrected_text']='در بازبینی مطالبی مانند نمونه »۸۸ به ۱«، تعریف شاخص ها پیش از مقایسه بررسی می شود. استفاده، بلوغ، بازده و اثر'
   line['_eligible']=eligible
   if chosen is not None: chosen.append(line)
   else: groups.append([line])
@@ -188,7 +211,7 @@ for n,page in enumerate(f):
   if len(group)>1:
    box=fitz.Rect(first['bbox'])
    for line in group[1:]: box |= fitz.Rect(line['bbox'])
-   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(clean_pdf_line(''.join(s['text'] for s in line['spans'])) for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
+   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(line.get('_corrected_text') or clean_pdf_line(''.join(s['text'] for s in line['spans'])) for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
   if n==4 and len(group)==1 and 194 < first['bbox'][1] < 446 and abs(first['bbox'][2]-428.475)<1 and abs(first['spans'][0]['size']-12)<.2:
    first=dict(first)
    row=round((first['bbox'][1]-194.926)/24.996)
@@ -201,5 +224,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v9.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v10.docx')
 print('done',len(f),cnt)
