@@ -65,7 +65,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
   text=logical_quotes(' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content))
   main=max([span for line in content for span in line['spans']],key=lambda item:len(item['text']))
   size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
-  inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Peyda" w:hAnsi="Peyda" w:eastAsia="Peyda" w:cs="Peyda" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
+  inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
  extra=';v-text-anchor:middle' if content else ''
  return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}{extra}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" />{inner}</v:shape></w:pict>'
 def textbox(line,idx,z):
@@ -87,7 +87,7 @@ def textbox(line,idx,z):
   # prevent Word's auto-fitting from moving or overlapping adjacent rows.
   x=88.48; width=340; height=20; leading=15; align='left'
  fit='f' if line.get('toc_row') else 't'
- return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:{fit}{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Peyda" w:hAnsi="Peyda" w:eastAsia="Peyda" w:cs="Peyda" w:hint="cs"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
+ return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:{fit}{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
 def numbered_circle(d, line, idx, z):
  r=d['rect']; x,y,w,h=r.x0,r.y0,r.width,r.height
@@ -96,7 +96,7 @@ def numbered_circle(d, line, idx, z):
  size=span['size']; text_color=f"{span['color']:06X}"
  # Number is actual editable shape text, centered vertically and horizontally.
  css=style(x,y,w,h,z)+';v-text-anchor:middle'
- return f'''<w:pict {NS}><v:oval id="numbered{idx}" style="{css}" fillcolor="{color(d['fill'])}" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:f;direction:rtl;mso-direction-alt:rtl"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Peyda" w:hAnsi="Peyda" w:eastAsia="Peyda" w:cs="Peyda" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{text_color}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/><w:rtl/><w:cs/></w:rPr><w:t>{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:oval></w:pict>'''
+ return f'''<w:pict {NS}><v:oval id="numbered{idx}" style="{css}" fillcolor="{color(d['fill'])}" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:f;direction:rtl;mso-direction-alt:rtl"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{text_color}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/><w:rtl/><w:cs/></w:rPr><w:t>{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:oval></w:pict>'''
 
 def match_numbered_circles(drawings, blocks):
  circles=[]
@@ -224,5 +224,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v11.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v12.docx')
 print('done',len(f),cnt)

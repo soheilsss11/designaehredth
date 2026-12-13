@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v11.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v12.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -29,7 +29,7 @@ class RebuiltDocumentTests(unittest.TestCase):
         self.assertTrue(first.xpath('.//w:jc[@w:val="both"]', namespaces=NS))
         self.assertTrue(first.xpath('.//w:pPr/w:bidi', namespaces=NS))
         self.assertEqual(first.xpath('string(.//w:spacing/@w:line)', namespaces=NS), '280')
-        self.assertEqual(first.xpath('string(.//w:rFonts/@w:cs)', namespaces=NS), 'Peyda')
+        self.assertEqual(first.xpath('string(.//w:rFonts/@w:cs)', namespaces=NS), 'IRANYekan')
 
     def test_filled_shapes_contain_centered_editable_text(self):
         shapes = self.xml.xpath('//v:shape[v:fill and v:textbox]', namespaces=NS)
