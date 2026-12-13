@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v10.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v11.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -60,7 +60,7 @@ class RebuiltDocumentTests(unittest.TestCase):
         self.assertTrue(all(abs((b-a)-24.996)<.02 for a,b in zip(positions,positions[1:])))
 
     def test_section_number_order_and_separator(self):
-        for page,expected in ((9,'۱-۱. چه اتفاقی باید بیفتد؟'),(11,'۱-۲.'),(45,'۱-۱۴.'),(54,'۲-۴.')):
+        for page,expected in ((9,'۱.۱. چه اتفاقی باید بیفتد؟'),(11,'۲.۱.'),(45,'۱۴.۱.'),(54,'۴.۲.')):
             texts = self.pages[page].xpath('.//w:txbxContent//w:t/text()', namespaces=NS)
             self.assertTrue(any(text.startswith(expected) for text in texts), (page+1, texts))
 

@@ -14,12 +14,12 @@ def textnorm(text):
  return unicodedata.normalize('NFKC',text.translate(translate)).replace('\u0640','')
 def clean_pdf_line(raw):
  # Illustrator placed the hierarchical number after the title in the
- # extraction stream, with the first/second level in visual order.
+ # extraction stream. Preserve the reference order (e.g. ۲.۱) and use a dot.
  match=re.search(r'([۰-۹٠-٩0-9]+)ـ([۰-۹٠-٩0-9]+)\s*$',raw)
  if match and re.match(r'^\s*\.',raw):
   title=textnorm(raw[:match.start()]).strip()
   title=re.sub(r'^\.\s*','',title)
-  return f'{match.group(2)}-{match.group(1)}. {title}'
+  return f'{match.group(1)}.{match.group(2)}. {title}'
  value=textnorm(raw).strip()
  # Illustrator sometimes extracts the closing quote and final punctuation
  # before the opening quote and text, despite their opposite visual placement.
@@ -224,5 +224,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v10.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v11.docx')
 print('done',len(f),cnt)
