@@ -42,21 +42,49 @@ def textbox(line,idx,z):
  bold=bool(main['flags']&16) or size>14; rtl=any('\u0600'<=c<='\u06ff' for c in txt)
  return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0"><w:txbxContent><w:p><w:pPr><w:jc w:val="{'right' if rtl else 'left'}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{int(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
+def numbered_circle(d, line, idx, z):
+ r=d['rect']; x,y,w,h=r.x0,r.y0,r.width,r.height
+ span=max(line['spans'],key=lambda item:len(item['text']))
+ text=textnorm(''.join(item['text'] for item in line['spans'])).strip()
+ size=span['size']; text_color=f"{span['color']:06X}"
+ # Number is actual editable shape text, centered vertically and horizontally.
+ css=style(x,y,w,h,z)+';v-text-anchor:middle'
+ return f'''<w:pict {NS}><v:oval id="numbered{idx}" style="{css}" fillcolor="{color(d['fill'])}" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:f"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{text_color}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/><w:rtl/></w:rPr><w:t>{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:oval></w:pict>'''
+
+def match_numbered_circles(drawings, blocks):
+ circles=[]
+ for i,d in enumerate(drawings):
+  r=d['rect']
+  if d['fill'] and 10<=r.width<=40 and .88<=r.width/max(r.height,.01)<=1.12 and len(d['items'])>=3 and all(item[0] in ('l','c') for item in d['items']):circles.append((i,d))
+ pairs={};used=set()
+ for block in blocks:
+  if block['type']!=0:continue
+  for line in block['lines']:
+   text=textnorm(''.join(s['text'] for s in line['spans'])).strip()
+   if not text or not all(ch.isdecimal() for ch in text):continue
+   r=fitz.Rect(line['bbox']); center=fitz.Point((r.x0+r.x1)/2,(r.y0+r.y1)/2)
+   matches=[(i,d) for i,d in circles if center in d['rect'] and i not in pairs]
+   if len(matches)==1:
+    pairs[matches[0][0]]=line;used.add(id(line))
+ return pairs,used
+
 idx=0;cnt=[0,0,0]
 for n,page in enumerate(f):
  p=doc.add_paragraph();p.paragraph_format.page_break_before=n>0;p.paragraph_format.line_spacing_rule=WD_LINE_SPACING.EXACTLY;p.paragraph_format.line_spacing=Pt(1);p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0)
  run=p.add_run();run.font.size=Pt(1)
  if n==0:
   run._r.append(parse_xml(f'<w:pict {NS}><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype></w:pict>'))
- for local_index, d in enumerate(page.get_drawings()):
+ blocks=page.get_text('dict')['blocks']
+ drawings=page.get_drawings()
+ numbered,used_lines=match_numbered_circles(drawings,blocks)
+ for local_index, d in enumerate(drawings):
   # The second page contains two form XObjects at 3% opacity. MuPDF's
   # flattened drawing list omits their parent transparency. The first is
   # hidden by the opaque gray rectangle, while the second stays visible.
   if n==1 and 1<=local_index<1659: continue
   opacity=.03 if n==1 and 1660<=local_index<=3317 else 1
-  idx+=1; raw=pathshape(d,idx,local_index+1,opacity)
+  idx+=1; raw=(numbered_circle(d,numbered[local_index],idx,local_index+1) if local_index in numbered else pathshape(d,idx,local_index+1,opacity))
   if raw:run._r.append(parse_xml(raw));cnt[0]+=1
- blocks=page.get_text('dict')['blocks']
  for image_index, b in enumerate([b for b in blocks if b['type']==1]):
   # On the cover, the second image is an unclipped image nested inside the
   # first masked object, not a separate visible photo.
@@ -76,7 +104,7 @@ for n,page in enumerate(f):
   run._r.append(parse_xml(raw));cnt[1]+=1
  # Illustrator often emits one PDF text object per line. Recombine only
  # adjacent long body lines in the same column, leaving labels and tables alone.
- lines=[line for b in blocks if b['type']==0 for line in b['lines']]
+ lines=[line for b in blocks if b['type']==0 for line in b['lines'] if id(line) not in used_lines]
  lines.sort(key=lambda line:(round(line['bbox'][1],1),-line['bbox'][2]))
  groups=[]
  for line in lines:
@@ -103,5 +131,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v3.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v4.docx')
 print('done',len(f),cnt)
