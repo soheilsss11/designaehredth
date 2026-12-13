@@ -1,4 +1,4 @@
-import io, math, unicodedata, sys
+import io, math, unicodedata, sys, statistics
 import fitz
 from docx import Document
 from docx.shared import Pt
@@ -37,10 +37,15 @@ def textbox(line,idx,z):
  spans=line['spans']; txt=line.get('combined_text') or textnorm(''.join(s['text'] for s in spans)).strip()
  if not txt:return ''
  x0,y0,x1,y1=line['bbox']; main=max(spans,key=lambda s:len(s['text'])); size=main['size']; cl=f'{main["color"]:06X}'
- # Fit the extracted line in a fixed, individually editable text box.
- x=max(0,x0-3); y=max(0,y0-1); width=min(595.276-x,max(x1-x0+7,12)); height=max(y1-y0+size*1.7,size*1.8)
+ # Use the PDF paragraph bounds, with a little room for the new font.
+ x=max(0,x0-2); y=max(0,y0-1); width=min(595.276-x,max(x1-x0+5,12))
+ leading=line.get('leading',size*1.25)
+ height=max(y1-y0+leading*.65,size*1.8)
  bold=bool(main['flags']&16) or size>14; rtl=any('\u0600'<=c<='\u06ff' for c in txt)
- return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0"><w:txbxContent><w:p><w:pPr><w:jc w:val="{'right' if rtl else 'left'}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{int(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
+ # Only prose gets full justification; labels and headings keep their alignment.
+ prose=rtl and (line.get('line_count',1)>1 or (len(txt)>=80 and x1-x0>=220 and size<=12.5))
+ align='both' if prose else ('right' if rtl else 'left')
+ return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:t"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
 def numbered_circle(d, line, idx, z):
  r=d['rect']; x,y,w,h=r.x0,r.y0,r.width,r.height
@@ -109,21 +114,28 @@ for n,page in enumerate(f):
  groups=[]
  for line in lines:
   x0,y0,x1,y1=line['bbox']; txt=textnorm(''.join(x['text'] for x in line['spans'])).strip()
-  span=max(line['spans'],key=lambda x:len(x['text'])); eligible=7<=span['size']<=12.5 and x1-x0>=30 and len(txt)>=10 and any('\u0600'<=ch<='\u06ff' for ch in txt)
-  join=False
+  span=max(line['spans'],key=lambda x:len(x['text'])); eligible=7<=span['size']<=12.5 and len(txt)>=1 and any('\u0600'<=ch<='\u06ff' for ch in txt)
+  chosen=None
   if eligible and groups:
-   g=groups[-1]; last=g[-1]; lx0,ly0,lx1,ly1=last['bbox']; ls=max(last['spans'],key=lambda x:len(x['text']))
-   groupwidth=max(q['bbox'][2]-q['bbox'][0] for q in g)
-   join=(g[0].get('_eligible',False) and 8<y0-ly0<19 and abs(x1-lx1)<4 and abs(span['size']-ls['size'])<.4 and groupwidth>=125 and lx1-lx0>=groupwidth*.73 and abs(span['color']-ls['color'])==0)
+   # Nearby labels in another column must not break a paragraph; search recent
+   # groups for the closest line ending at the same right-hand edge.
+   candidates=[]
+   for g in groups[-20:]:
+    last=g[-1]; lx0,ly0,lx1,ly1=last['bbox']; ls=max(last['spans'],key=lambda x:len(x['text']))
+    gap=y0-ly0
+    groupwidth=max(q['bbox'][2]-q['bbox'][0] for q in g)
+    if (g[0].get('_eligible',False) and 8<gap<19 and abs(x1-lx1)<4 and abs(span['size']-ls['size'])<.4 and groupwidth>=125 and lx1-lx0>=groupwidth*.73 and span['color']==ls['color']):
+     candidates.append((abs(x1-lx1),gap,g))
+   if candidates: chosen=min(candidates,key=lambda c:(c[0],c[1]))[2]
   line['_eligible']=eligible
-  if join: groups[-1].append(line)
+  if chosen is not None: chosen.append(line)
   else: groups.append([line])
  for group in groups:
   first=group[0]
   if len(group)>1:
    box=fitz.Rect(first['bbox'])
    for line in group[1:]: box |= fitz.Rect(line['bbox'])
-   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(textnorm(''.join(s['text'] for s in line['spans'])).strip() for line in group)}
+   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(textnorm(''.join(s['text'] for s in line['spans'])).strip() for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
   # Correct the mixed English/Persian extraction order in the first
   # paragraph of page 4, which the PDF stores out of reading order.
   if n==3 and 190 < first['bbox'][1] < 194:
@@ -131,5 +143,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v4.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v5.docx')
 print('done',len(f),cnt)
