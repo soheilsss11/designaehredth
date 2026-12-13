@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
 
-DOCUMENT = Path('reference-rebuilt-226-pages-v7.docx')
+DOCUMENT = Path('reference-rebuilt-226-pages-v8.docx')
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'v': 'urn:schemas-microsoft-com:vml'}
 
 @unittest.skipUnless(DOCUMENT.exists(), 'Rebuilt Word file is not present')
@@ -29,7 +29,7 @@ class RebuiltDocumentTests(unittest.TestCase):
         self.assertTrue(first.xpath('.//w:jc[@w:val="both"]', namespaces=NS))
         self.assertTrue(first.xpath('.//w:pPr/w:bidi', namespaces=NS))
         self.assertEqual(first.xpath('string(.//w:spacing/@w:line)', namespaces=NS), '280')
-        self.assertEqual(first.xpath('string(.//w:rFonts/@w:cs)', namespaces=NS), 'Vazirmatn')
+        self.assertEqual(first.xpath('string(.//w:rFonts/@w:cs)', namespaces=NS), 'Peyda')
 
     def test_filled_shapes_contain_centered_editable_text(self):
         shapes = self.xml.xpath('//v:shape[v:fill and v:textbox]', namespaces=NS)
@@ -50,7 +50,11 @@ class RebuiltDocumentTests(unittest.TestCase):
         for row in rows:
             style = row.get('style')
             self.assertIn('width:340.00pt;height:20.00pt', style)
-            self.assertEqual(row.xpath('string(.//v:textbox/@style)', namespaces=NS), 'mso-fit-shape-to-text:f')
+            self.assertIn('mso-fit-shape-to-text:f', row.xpath('string(.//v:textbox/@style)', namespaces=NS))
+            self.assertIn('direction:rtl', row.xpath('string(.//v:textbox/@style)', namespaces=NS))
+            self.assertTrue(row.xpath('.//w:pPr/w:bidi', namespaces=NS))
+            self.assertTrue(row.xpath('.//w:rPr/w:rtl', namespaces=NS))
+            self.assertEqual(row.xpath('string(.//w:jc/@w:val)', namespaces=NS), 'right')
             positions.append(float(re.search(r'margin-top:([0-9.]+)pt', style).group(1)))
         self.assertTrue(all(abs((b-a)-24.996)<.02 for a,b in zip(positions,positions[1:])))
 
