@@ -1,0 +1,107 @@
+import io, math, unicodedata, sys
+import fitz
+from docx import Document
+from docx.shared import Pt
+from docx.oxml import parse_xml
+from docx.enum.text import WD_LINE_SPACING
+from xml.sax.saxutils import escape
+
+NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+f=fitz.open(sys.argv[1] if len(sys.argv)>1 else '.cache/reference.pdf'); doc=Document();sec=doc.sections[0];sec.page_width=Pt(595.276);sec.page_height=Pt(595.276);sec.top_margin=sec.bottom_margin=sec.left_margin=sec.right_margin=Pt(0)
+translate=str.maketrans({'Ƽ':'ر','ƽ':'ر','ƭ':'ی','Ƹ':'ی','ƾ':'ز','Ʃ':'ت','Ʋ':'پ','ƿ':'ز','ǀ':'ژ','ƪ':'ث','ǁ':'ژ','ƨ':'پ'})
+
+def textnorm(text):
+ return unicodedata.normalize('NFKC',text.translate(translate)).replace('\u0640','')
+def color(c):
+ return '#'+''.join(f'{max(0,min(255,round(x*255))):02X}' for x in c[:3]) if c else '#000000'
+def style(x,y,w,h,z):
+ return f'position:absolute;margin-left:{x:.2f}pt;margin-top:{y:.2f}pt;width:{w:.2f}pt;height:{h:.2f}pt;z-index:{z};mso-position-horizontal-relative:page;mso-position-vertical-relative:page'
+def pathshape(d,idx,z,opacity=1):
+ rect=d['rect'];x,y=rect.x0,rect.y0; w=max(rect.width,.1);h=max(rect.height,.1)
+ def point(p): return f'{round((p.x-x)*100)},{round((p.y-y)*100)}'
+ parts=[];current=None
+ for item in d['items']:
+  k=item[0]
+  if k=='re':
+   r=item[1]; a=fitz.Point(r.x0,r.y0);b=fitz.Point(r.x1,r.y0);c=fitz.Point(r.x1,r.y1);e=fitz.Point(r.x0,r.y1)
+   parts.extend(['m',point(a),'l',point(b),point(c),point(e),'x']);current=None
+  elif k in ('l','c'):
+   if current is None or abs(current.x-item[1].x)>.03 or abs(current.y-item[1].y)>.03: parts.extend(['m',point(item[1])])
+   parts.extend(['l' if k=='l' else 'c']+[point(q) for q in item[2:]]);current=item[-1]
+ if d.get('closePath'):parts.append('x')
+ parts.append('e'); path=' '.join(parts)
+ if not d['items']:return ''
+ fill=d.get('fill');stroke=d.get('color');width=d.get('width') or .25
+ return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" /></v:shape></w:pict>'
+def textbox(line,idx,z):
+ spans=line['spans']; txt=line.get('combined_text') or textnorm(''.join(s['text'] for s in spans)).strip()
+ if not txt:return ''
+ x0,y0,x1,y1=line['bbox']; main=max(spans,key=lambda s:len(s['text'])); size=main['size']; cl=f'{main["color"]:06X}'
+ # Fit the extracted line in a fixed, individually editable text box.
+ x=max(0,x0-3); y=max(0,y0-1); width=min(595.276-x,max(x1-x0+7,12)); height=max(y1-y0+size*1.7,size*1.8)
+ bold=bool(main['flags']&16) or size>14; rtl=any('\u0600'<=c<='\u06ff' for c in txt)
+ return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0"><w:txbxContent><w:p><w:pPr><w:jc w:val="{'right' if rtl else 'left'}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{int(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Vazirmatn" w:hAnsi="Vazirmatn" w:cs="Vazirmatn"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
+
+idx=0;cnt=[0,0,0]
+for n,page in enumerate(f):
+ p=doc.add_paragraph();p.paragraph_format.page_break_before=n>0;p.paragraph_format.line_spacing_rule=WD_LINE_SPACING.EXACTLY;p.paragraph_format.line_spacing=Pt(1);p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0)
+ run=p.add_run();run.font.size=Pt(1)
+ if n==0:
+  run._r.append(parse_xml(f'<w:pict {NS}><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype></w:pict>'))
+ for local_index, d in enumerate(page.get_drawings()):
+  # The second page contains two form XObjects at 3% opacity. MuPDF's
+  # flattened drawing list omits their parent transparency. The first is
+  # hidden by the opaque gray rectangle, while the second stays visible.
+  if n==1 and 1<=local_index<1659: continue
+  opacity=.03 if n==1 and 1660<=local_index<=3317 else 1
+  idx+=1; raw=pathshape(d,idx,local_index+1,opacity)
+  if raw:run._r.append(parse_xml(raw));cnt[0]+=1
+ blocks=page.get_text('dict')['blocks']
+ for image_index, b in enumerate([b for b in blocks if b['type']==1]):
+  # On the cover, the second image is an unclipped image nested inside the
+  # first masked object, not a separate visible photo.
+  if n == 0 and image_index == 1: continue
+  rect=fitz.Rect(b['bbox']) & page.rect
+  if rect.is_empty: continue
+  from PIL import Image
+  image=Image.open(io.BytesIO(b['image'])).convert('RGBA')
+  if b.get('mask'):
+   mask=Image.open(io.BytesIO(b['mask'])).convert('L')
+   if mask.size != image.size: mask=mask.resize(image.size)
+   image.putalpha(mask)
+  output=io.BytesIO();image.save(output,format='PNG');output.seek(0)
+  rid,_=doc.part.get_or_add_image(output)
+  idx+=1
+  raw=f'<w:pict {NS}><v:rect id="im{idx}" style="{style(rect.x0,rect.y0,rect.width,rect.height,6001+image_index)}" stroked="f"><v:imagedata r:id="{rid}" o:title="source image"/></v:rect></w:pict>'
+  run._r.append(parse_xml(raw));cnt[1]+=1
+ # Illustrator often emits one PDF text object per line. Recombine only
+ # adjacent long body lines in the same column, leaving labels and tables alone.
+ lines=[line for b in blocks if b['type']==0 for line in b['lines']]
+ lines.sort(key=lambda line:(round(line['bbox'][1],1),-line['bbox'][2]))
+ groups=[]
+ for line in lines:
+  x0,y0,x1,y1=line['bbox']; txt=textnorm(''.join(x['text'] for x in line['spans'])).strip()
+  span=max(line['spans'],key=lambda x:len(x['text'])); eligible=7<=span['size']<=12.5 and x1-x0>=30 and len(txt)>=10 and any('\u0600'<=ch<='\u06ff' for ch in txt)
+  join=False
+  if eligible and groups:
+   g=groups[-1]; last=g[-1]; lx0,ly0,lx1,ly1=last['bbox']; ls=max(last['spans'],key=lambda x:len(x['text']))
+   groupwidth=max(q['bbox'][2]-q['bbox'][0] for q in g)
+   join=(g[0].get('_eligible',False) and 8<y0-ly0<19 and abs(x1-lx1)<4 and abs(span['size']-ls['size'])<.4 and groupwidth>=125 and lx1-lx0>=groupwidth*.73 and abs(span['color']-ls['color'])==0)
+  line['_eligible']=eligible
+  if join: groups[-1].append(line)
+  else: groups.append([line])
+ for group in groups:
+  first=group[0]
+  if len(group)>1:
+   box=fitz.Rect(first['bbox'])
+   for line in group[1:]: box |= fitz.Rect(line['bbox'])
+   first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(textnorm(''.join(s['text'] for s in line['spans'])).strip() for line in group)}
+  # Correct the mixed English/Persian extraction order in the first
+  # paragraph of page 4, which the PDF stores out of reading order.
+  if n==3 and 190 < first['bbox'][1] < 194:
+   first['combined_text']='آرون یک آژانس PR (روابط عمومی) تمام خدمت است که با بهره گیری از مجموعه ای از استراتژی ها و تاکتیک ها، هدف خود را بر پایه ایجاد اعتماد پایدار و ساختن تصویری معتبر و اثرگذار از برندهای شخصی و سازمانی بنا نهاده است.'
+  idx+=1;raw=textbox(first,idx,7000)
+  if raw:run._r.append(parse_xml(raw));cnt[2]+=1
+ if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v3.docx')
+print('done',len(f),cnt)
