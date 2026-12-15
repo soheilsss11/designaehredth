@@ -1,0 +1,42 @@
+"""Structural checks for the 300-artboard Illustrator reconstruction."""
+from pathlib import Path
+import unittest
+from zipfile import ZipFile
+from lxml import etree
+
+PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v13.docx'
+NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+      'v': 'urn:schemas-microsoft-com:vml'}
+
+
+class AIRebuildTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with ZipFile(PATH) as archive:
+            if archive.testzip() is not None:
+                raise AssertionError('Invalid DOCX archive')
+            root = etree.fromstring(archive.read('word/document.xml'))
+        cls.pages = root.xpath('//w:body/w:p', namespaces=NS)
+        cls.root = root
+
+    def page_text(self, number):
+        return ' '.join(self.pages[number - 1].xpath('.//w:txbxContent//w:t/text()', namespaces=NS))
+
+    def test_all_artboards_and_editable_shapes(self):
+        self.assertEqual(len(self.pages), 300)
+        self.assertGreater(len(self.root.xpath('//v:shape|//v:oval|//v:rect', namespaces=NS)), 6000)
+
+    def test_original_paragraphs_and_mixed_direction_order(self):
+        self.assertIn('پایان\u200cنامه کارشناسی ارشد سال ۱۳۸۹', self.page_text(18))
+        self.assertIn('لینکدین با نام Hamed Faridnasr، شبکه', self.page_text(21))
+        self.assertIn('در ثبت\u200cهای مبنای ممیزی', self.page_text(22))
+        self.assertIn('سه موضوع نخست، حدود ۶۱ درصد', self.page_text(24))
+
+    def test_native_quotes_and_extra_content(self):
+        self.assertIn('«توسعه فرصت\u200cهای سرمایه\u200cگذاری و کسب\u200cوکار در هوش مصنوعی با نگاه سازمانی.»', self.page_text(13))
+        self.assertIn('برنامه سال بعد', self.page_text(264))
+        self.assertIn('تعهد آرون', self.page_text(295))
+
+
+if __name__ == '__main__':
+    unittest.main()

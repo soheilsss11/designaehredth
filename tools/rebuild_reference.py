@@ -1,4 +1,5 @@
-import io, math, unicodedata, sys, statistics, re
+import io, math, unicodedata, sys, statistics, re, difflib
+from collections import Counter, defaultdict
 import fitz
 from docx import Document
 from docx.shared import Pt
@@ -7,7 +8,8 @@ from docx.enum.text import WD_LINE_SPACING
 from xml.sax.saxutils import escape
 
 NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
-f=fitz.open(sys.argv[1] if len(sys.argv)>1 else '.cache/reference.pdf'); doc=Document();sec=doc.sections[0];sec.page_width=Pt(595.276);sec.page_height=Pt(595.276);sec.top_margin=sec.bottom_margin=sec.left_margin=sec.right_margin=Pt(0)
+source_path=sys.argv[1] if len(sys.argv)>1 else '.cache/reference.pdf'
+f=fitz.open(source_path); doc=Document();sec=doc.sections[0];sec.page_width=Pt(595.276);sec.page_height=Pt(595.276);sec.top_margin=sec.bottom_margin=sec.left_margin=sec.right_margin=Pt(0)
 translate=str.maketrans({'Ƽ':'ر','ƽ':'ر','ƭ':'ی','Ƹ':'ی','ƾ':'ز','Ʃ':'ت','Ʋ':'پ','ƿ':'ز','ǀ':'ژ','ƪ':'ث','ǁ':'ژ','ƨ':'پ'})
 
 def textnorm(text):
@@ -39,6 +41,51 @@ def logical_quotes(value):
  # Convert source-opening » and source-closing « into logical Persian «…».
  return value.translate(str.maketrans({'»':'«','«':'»'}))
 
+# Match already reconstructed visual text to Illustrator's original Unicode
+# paragraph strings. Only close, unambiguous matches are used; unmatched text
+# remains the PDF reconstruction rather than guessing missing content.
+def normalize_match(value):
+ value=unicodedata.normalize('NFKC',value).translate(str.maketrans({'ي':'ی','ك':'ک','ۀ':'ه','ة':'ه','ى':'ی','ـ':'','\u200c':''}))
+ return ''.join(c for c in value if c.isalnum())
+
+native_candidates=[]; native_index=defaultdict(set); native_replacements=0
+if source_path.lower().endswith('.ai'):
+ from extract_ai_stories import extract_stories
+ unique=sorted({p.strip() for story in extract_stories(source_path) for p in story.split('\r') if len(p.strip())>3})
+ for text in unique:
+  key=normalize_match(text)
+  if len(key)<12: continue
+  index=len(native_candidates);native_candidates.append((key,text))
+  for j in range(len(key)-7):native_index[key[j:j+8]].add(index)
+
+def original_text(value):
+ global native_replacements
+ if not native_candidates or re.match(r'^[۰-۹٠-٩0-9]+\.[۰-۹٠-٩0-9]+\.',value):return value
+ key=normalize_match(value)
+ if len(key)<12:return value
+ votes=Counter(i for j in range(len(key)-7) for i in native_index.get(key[j:j+8],()))
+ scored=[]
+ def tokens(text):
+  text=unicodedata.normalize('NFKC',text).translate(str.maketrans({'ي':'ی','ك':'ک','ۀ':'ه','ة':'ه','ى':'ی','ـ':'','\u200c':' '}))
+  return Counter(re.findall(r'\w+',text))
+ target_tokens=tokens(value)
+ for i,_ in votes.most_common(12):
+  candidate,original=native_candidates[i]
+  if not .88 <= len(candidate)/len(key) <= 1.13:continue
+  sequence=difflib.SequenceMatcher(None,key,candidate,autojunk=False).ratio()
+  # Long Arabic/Latin or numeric fragments can be emitted out of visual order.
+  # Require strong vocabulary agreement plus a good length match in this case.
+  other_tokens=tokens(original)
+  token_score=2*sum((target_tokens & other_tokens).values())/max(sum(target_tokens.values())+sum(other_tokens.values()),1)
+  score=max(sequence,token_score if len(key)>=100 and token_score>=.92 else 0)
+  if score>=.96 or (len(key)>=100 and token_score>=.92):scored.append((score,original))
+ if not scored:return value
+ scored.sort(key=lambda item:item[0],reverse=True)
+ if len(scored)>1 and scored[0][0]-scored[1][0]<.04 and scored[0][1]!=scored[1][1]:return value
+
+ native_replacements+=1
+ return ''.join(' ' if ord(c)<32 and c not in '\t\n\r' else c for c in scored[0][1])
+
 def color(c):
  return '#'+''.join(f'{max(0,min(255,round(x*255))):02X}' for x in c[:3]) if c else '#000000'
 def style(x,y,w,h,z):
@@ -62,7 +109,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
  inner=''
  if content:
   content.sort(key=lambda line:(line['bbox'][1],-line['bbox'][2]))
-  text=logical_quotes(' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content))
+  text=original_text(logical_quotes(' '.join(clean_pdf_line(''.join(span['text'] for span in line['spans'])) for line in content)))
   main=max([span for line in content for span in line['spans']],key=lambda item:len(item['text']))
   size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
   inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
@@ -71,7 +118,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
 def textbox(line,idx,z):
  spans=line['spans']; txt=line.get('combined_text') or clean_pdf_line(''.join(s['text'] for s in spans))
  if not txt:return ''
- txt=logical_quotes(txt)
+ txt=original_text(logical_quotes(txt))
  x0,y0,x1,y1=line['bbox']; main=max(spans,key=lambda s:len(s['text'])); size=main['size']; cl=f'{main["color"]:06X}'
  # Use the PDF paragraph bounds, with a little room for the new font.
  x=max(0,x0-2); y=max(0,y0-1); width=min(595.276-x,max(x1-x0+5,12))
@@ -224,5 +271,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-226-pages-v12.docx')
-print('done',len(f),cnt)
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v13.docx')
+print('done',len(f),cnt,'native text matches',native_replacements)
