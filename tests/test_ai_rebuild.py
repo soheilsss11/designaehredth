@@ -4,7 +4,7 @@ import unittest
 from zipfile import ZipFile
 from lxml import etree
 
-PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v14.docx'
+PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v15.docx'
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
       'v': 'urn:schemas-microsoft-com:vml'}
 
@@ -25,6 +25,15 @@ class AIRebuildTests(unittest.TestCase):
     def test_all_artboards_and_editable_shapes(self):
         self.assertEqual(len(self.pages), 300)
         self.assertGreater(len(self.root.xpath('//v:shape|//v:oval|//v:rect', namespaces=NS)), 6000)
+
+    def test_cover_uses_editable_frame_and_centered_titles(self):
+        page = self.pages[0]
+        frame = page.xpath('.//*[@id and starts-with(@id,"coverFrame")]', namespaces=NS)
+        self.assertEqual(len(frame), 7)
+        textboxes = page.xpath('.//v:shape[v:textbox]', namespaces=NS)
+        titles = [box for box in textboxes if 'سند راهبردی' in ''.join(box.xpath('.//w:t/text()', namespaces=NS))]
+        self.assertEqual(len(titles), 1)
+        self.assertEqual(titles[0].xpath('.//w:jc/@w:val', namespaces=NS), ['center'])
 
     def test_original_paragraphs_and_mixed_direction_order(self):
         self.assertIn('پایان\u200cنامه کارشناسی ارشد سال ۱۳۸۹', self.page_text(18))

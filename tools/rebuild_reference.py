@@ -131,11 +131,13 @@ def textbox(line,idx,z):
  prose=rtl and (line.get('line_count',1)>1 or (len(txt)>=80 and x1-x0>=220 and size<=12.5))
  # In Word w:jc left means the leading (right-hand) edge when w:bidi is set.
  align='both' if prose else 'left'
+ if line.get('cover_title'):
+  x=125; width=345; height=max(height, size*2.1); align='center'
  if line.get('toc_row'):
   # Page 5 is a fixed row grid. One common right edge and a fixed height
   # prevent Word's auto-fitting from moving or overlapping adjacent rows.
   x=88.48; width=340; height=20; leading=15; align='left'
- fit='f' if line.get('toc_row') else 't'
+ fit='f' if line.get('toc_row') or line.get('cover_title') else 't'
  return f'''<w:pict {NS}><v:shape id="t{idx}" type="#_x0000_t202" style="{style(x,y,width,height,z)}" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:{fit}{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="{align}"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(leading*20)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{max(2,round(size*2))}"/><w:szCs w:val="{max(2,round(size*2))}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if bold else ''}</w:rPr><w:t xml:space="preserve">{escape(txt)}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>'''
 
 def numbered_circle(d, line, idx, z):
@@ -191,6 +193,21 @@ def match_shape_text(drawings, blocks, circle_indices, circle_lines):
     matches.setdefault(idx,[]).append(line);used.add(id(line))
  return matches,used
 
+def cover_frame():
+ # Editable geometric construction; no page screenshot. The top-right opening,
+ # dot and two rounded ends are independently selectable Word shapes.
+ shapes=[('roundrect',94,91,407,407,'#FFFFFF',' arcsize="50%"'),
+         ('roundrect',115,112,365,365,'#EF4050',' arcsize="42%"'),
+         ('rect',430,85,80,77,'#EF4050',''),
+         ('oval',410,91,21,21,'#FFFFFF',''),
+         ('oval',480,159,21,21,'#FFFFFF',''),
+         ('rect',480,169,21,15,'#FFFFFF',''),
+         ('oval',456,95,42,42,'#FFFFFF','')]
+ result=[]
+ for i,(tag,x,y,w,h,fill,extra) in enumerate(shapes):
+  result.append(f'<w:pict {NS}><v:{tag} id="coverFrame{i}" style="{style(x,y,w,h,10+i)}" fillcolor="{fill}" stroked="f"{extra}/></w:pict>')
+ return result
+
 idx=0;cnt=[0,0,0]
 for n,page in enumerate(f):
  p=doc.add_paragraph();p.paragraph_format.page_break_before=n>0;p.paragraph_format.line_spacing_rule=WD_LINE_SPACING.EXACTLY;p.paragraph_format.line_spacing=Pt(1);p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0)
@@ -203,6 +220,9 @@ for n,page in enumerate(f):
  shape_text,shape_lines=match_shape_text(drawings,blocks,numbered,used_lines)
  used_lines |= shape_lines
  for local_index, d in enumerate(drawings):
+  if n==0 and local_index==1:
+   for frame in cover_frame():run._r.append(parse_xml(frame))
+  if n==0 and 1<=local_index<=4:continue
   # The second page contains two form XObjects at 3% opacity. MuPDF's
   # flattened drawing list omits their parent transparency. The first is
   # hidden by the opaque gray rectangle, while the second stays visible.
@@ -261,6 +281,8 @@ for n,page in enumerate(f):
    box=fitz.Rect(first['bbox'])
    for line in group[1:]: box |= fitz.Rect(line['bbox'])
    first={'bbox':tuple(box),'spans':first['spans'],'combined_text':' '.join(line.get('_corrected_text') or clean_pdf_line(''.join(s['text'] for s in line['spans'])) for line in group),'line_count':len(group),'leading':statistics.median(group[i]['bbox'][1]-group[i-1]['bbox'][1] for i in range(1,len(group)))}
+  if n==0 and 350 < first['bbox'][1] < 430:
+   first=dict(first); first['cover_title']=True
   if n==4 and len(group)==1 and 194 < first['bbox'][1] < 446 and abs(first['bbox'][2]-428.475)<1 and abs(first['spans'][0]['size']-12)<.2:
    first=dict(first)
    row=round((first['bbox'][1]-194.926)/24.996)
@@ -273,5 +295,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v14.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v15.docx')
 print('done',len(f),cnt,'native text matches',native_replacements)
