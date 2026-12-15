@@ -98,7 +98,7 @@ def pathshape(d,idx,z,opacity=1,content=None):
   k=item[0]
   if k=='re':
    r=item[1]; a=fitz.Point(r.x0,r.y0);b=fitz.Point(r.x1,r.y0);c=fitz.Point(r.x1,r.y1);e=fitz.Point(r.x0,r.y1)
-   parts.extend(['m',point(a),'l',point(b),point(c),point(e),'x']);current=None
+   parts.extend(['m',point(a),'l',point(b),'l',point(c),'l',point(e),'x']);current=None
   elif k in ('l','c'):
    if current is None or abs(current.x-item[1].x)>.03 or abs(current.y-item[1].y)>.03: parts.extend(['m',point(item[1])])
    parts.extend(['l' if k=='l' else 'c']+[point(q) for q in item[2:]]);current=item[-1]
@@ -114,6 +114,8 @@ def pathshape(d,idx,z,opacity=1,content=None):
   size=main['size']; cl=f"{main['color']:06X}"; rtl=any('\u0600'<=ch<='\u06ff' for ch in text)
   inner=f'''<v:textbox inset="2pt,0pt,2pt,0pt" style="mso-fit-shape-to-text:f{';direction:rtl;mso-direction-alt:rtl' if rtl else ''}"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/>{'<w:bidi/>' if rtl else ''}<w:spacing w:before="0" w:after="0" w:line="{round(size*24)}" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="IRANYekan" w:hAnsi="IRANYekan" w:eastAsia="IRANYekan" w:cs="IRANYekan" w:hint="cs"/><w:sz w:val="{round(size*2)}"/><w:szCs w:val="{round(size*2)}"/><w:color w:val="{cl}"/><w:lang w:val="fa-IR" w:bidi="fa-IR"/>{'<w:rtl/><w:cs/>' if rtl else ''}{'<w:b/><w:bCs/>' if main['flags']&16 else ''}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:txbxContent></v:textbox>'''
  extra=';v-text-anchor:middle' if content else ''
+ if len(d['items']) == 1 and d['items'][0][0] == 're':
+  return f'<w:pict {NS}><v:rect id="s{idx}" style="{style(x,y,w,h,z)}{extra}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" />{inner}</v:rect></w:pict>'
  return f'<w:pict {NS}><v:shape id="s{idx}" style="{style(x,y,w,h,z)}{extra}" coordorigin="0,0" coordsize="{max(round(w*100),1)},{max(round(h*100),1)}" path="{path}" filled="{"t" if fill else "f"}" fillcolor="{color(fill)}" stroked="{"t" if stroke else "f"}" strokecolor="{color(stroke)}" strokeweight="{width:.3f}pt"><v:fill opacity="{opacity:.4f}" />{inner}</v:shape></w:pict>'
 def textbox(line,idx,z):
  spans=line['spans']; txt=line.get('combined_text') or clean_pdf_line(''.join(s['text'] for s in spans))
@@ -271,5 +273,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v13.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v14.docx')
 print('done',len(f),cnt,'native text matches',native_replacements)

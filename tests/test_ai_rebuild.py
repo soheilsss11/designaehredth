@@ -4,7 +4,7 @@ import unittest
 from zipfile import ZipFile
 from lxml import etree
 
-PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v13.docx'
+PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v14.docx'
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
       'v': 'urn:schemas-microsoft-com:vml'}
 
