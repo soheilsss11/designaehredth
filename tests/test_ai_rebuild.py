@@ -4,7 +4,7 @@ import unittest
 from zipfile import ZipFile
 from lxml import etree
 
-PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v15.docx'
+PATH = Path(__file__).resolve().parents[1] / 'reference-rebuilt-ai-300-pages-v16.docx'
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
       'v': 'urn:schemas-microsoft-com:vml'}
 
@@ -40,6 +40,23 @@ class AIRebuildTests(unittest.TestCase):
         self.assertIn('لینکدین با نام Hamed Faridnasr، شبکه', self.page_text(21))
         self.assertIn('در ثبت\u200cهای مبنای ممیزی', self.page_text(22))
         self.assertIn('سه موضوع نخست، حدود ۶۱ درصد', self.page_text(24))
+
+    def test_mixed_size_table_columns_are_independent(self):
+        for page, label, size in [
+            (43, 'پاسخ برنامه برند', '18'),
+            (43, 'تحلیل مسئله‌محور همراه با حدود کاربرد', '16'),
+            (81, 'مدل کسب‌وکار و توسعه فرصت', '18'),
+            (81, '٪۳۵', '16'),
+            (101, 'گسترش ارتباط تخصصی', '18'),
+            (101, 'تداوم گفت‌وگو و اقدام مشترک', '16'),
+            (215, 'اختلاط نقش سیاسی و اقتصادی', '18'),
+            (215, 'معرفی با عنوان نامتناسب', '16'),
+        ]:
+            with self.subTest(page=page, label=label):
+                shapes = self.pages[page - 1].xpath('.//v:shape[v:textbox]|.//v:oval[v:textbox]', namespaces=NS)
+                matches = [shape for shape in shapes if ''.join(shape.xpath('.//w:t/text()', namespaces=NS)) == label]
+                self.assertTrue(matches)
+                self.assertTrue(any(shape.xpath('.//w:szCs/@w:val', namespaces=NS) == [size] for shape in matches))
 
     def test_native_quotes_and_extra_content(self):
         self.assertIn('«توسعه فرصت\u200cهای سرمایه\u200cگذاری و کسب\u200cوکار در هوش مصنوعی با نگاه سازمانی.»', self.page_text(13))

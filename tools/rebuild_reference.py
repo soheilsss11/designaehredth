@@ -193,6 +193,43 @@ def match_shape_text(drawings, blocks, circle_indices, circle_lines):
     matches.setdefault(idx,[]).append(line);used.add(id(line))
  return matches,used
 
+def source_blocks(page):
+ # MuPDF may merge adjacent table columns into one line (sometimes even into
+ # one span). Split at clear horizontal gaps before selecting font size or
+ # matching lines to their shapes. Keep contiguous runs, including mixed fonts.
+ blocks=page.get_text('rawdict')['blocks']
+ for block in blocks:
+  if block['type']!=0:continue
+  reconstructed=[]
+  for line in block['lines']:
+   groups=[]; group=[]; previous=None
+   sizes=[span['size'] for span in line['spans'] if span.get('chars')]
+   split_columns=bool(sizes and max(sizes)-min(sizes) >= .75 and line['bbox'][2]-line['bbox'][0] >= 200)
+   for span in line['spans']:
+    for char in span.get('chars',[]):
+     rect=fitz.Rect(char['bbox'])
+     if previous is not None:
+      gap=max(0,rect.x0-previous.x1,previous.x0-rect.x1)
+      if split_columns and gap>25 and group:
+       groups.append(group); group=[]
+     group.append((span,char));previous=rect
+   if group:groups.append(group)
+   for group in groups:
+    spans=[]; current=None; rect=None
+    for template,char in group:
+     if current is None or template is not current[0]:
+      item={k:v for k,v in template.items() if k!='chars'}
+      item['text']='';item['bbox']=char['bbox']
+      spans.append(item);current=(template,item)
+     item=current[1]; item['text']+=char['c']
+     item['bbox']=tuple(fitz.Rect(item['bbox']) | fitz.Rect(char['bbox']))
+     rect=fitz.Rect(char['bbox']) if rect is None else rect | fitz.Rect(char['bbox'])
+    if spans:
+     new_line=dict(line);new_line['spans']=spans;new_line['bbox']=tuple(rect)
+     reconstructed.append(new_line)
+  block['lines']=reconstructed
+ return blocks
+
 def cover_frame():
  # Editable geometric construction; no page screenshot. The top-right opening,
  # dot and two rounded ends are independently selectable Word shapes.
@@ -214,7 +251,7 @@ for n,page in enumerate(f):
  run=p.add_run();run.font.size=Pt(1)
  if n==0:
   run._r.append(parse_xml(f'<w:pict {NS}><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype></w:pict>'))
- blocks=page.get_text('dict')['blocks']
+ blocks=source_blocks(page)
  drawings=page.get_drawings()
  numbered,used_lines=match_numbered_circles(drawings,blocks)
  shape_text,shape_lines=match_shape_text(drawings,blocks,numbered,used_lines)
@@ -295,5 +332,5 @@ for n,page in enumerate(f):
   idx+=1;raw=textbox(first,idx,7000)
   if raw:run._r.append(parse_xml(raw));cnt[2]+=1
  if (n+1)%25==0:print('page',n+1,'counts',cnt,flush=True)
-doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v15.docx')
+doc.core_properties.title='بازسازی قابل ویرایش سند مرجع - نسخه آزمایشی';doc.save('reference-rebuilt-ai-300-pages-v16.docx')
 print('done',len(f),cnt,'native text matches',native_replacements)
