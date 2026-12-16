@@ -1,6 +1,8 @@
 """Ensure the approved reference frame is retained, not redrawn."""
 import unittest
 from pathlib import Path
+from io import BytesIO
+import re
 from zipfile import ZipFile
 from lxml import etree
 from PIL import Image
@@ -39,10 +41,20 @@ class CoverV14Tests(unittest.TestCase):
         self.assertEqual(len(self.cover.xpath('//*[@id="pasargadLogo"]')), 1)
         self.assertFalse(self.cover.xpath('//*[@id="im6" or @id="t9"]'))
 
-    def test_transparency(self):
-        logo = Image.open(ROOT / 'assets/pasargad-mark.png').convert('RGBA')
+    def test_transparency_and_proportions(self):
+        source = Image.open(ROOT / 'assets/pasargad-mark.png').convert('RGBA')
+        logo = Image.open(BytesIO(self.media_bytes)).convert('RGBA')
+        expected = source.crop(source.getchannel('A').getbbox())
+        self.assertEqual(logo.size, expected.size)
+        self.assertEqual(logo.tobytes(), expected.tobytes())
         self.assertEqual(logo.getpixel((0, 0))[3], 0)
-        self.assertEqual(self.media_bytes, (ROOT / 'assets/pasargad-mark.png').read_bytes())
+        shape = self.cover.xpath('//*[@id="pasargadLogo"]')[0]
+        self.assertEqual(shape.get('filled'), 'f')
+        style = shape.get('style')
+        width = float(re.search(r'(?:^|;)width:([\d.]+)pt', style).group(1))
+        height = float(re.search(r'(?:^|;)height:([\d.]+)pt', style).group(1))
+        self.assertAlmostEqual(width / height, logo.width / logo.height, places=3)
+
 
 
 if __name__ == '__main__':
