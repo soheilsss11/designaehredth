@@ -1,9 +1,9 @@
-"""Build the currently supported first twenty pages from structured JSON.
+"""Build the currently supported first twenty-three pages from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
 
-This is a staged tool: it does not yet create pages 21 onward. See TEMPLATE-fa.md.
+This is a staged tool: it does not yet create pages 24 onward. See TEMPLATE-fa.md.
 """
 import argparse
 import io
@@ -99,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_15_17.py'),str(source_path),str(stage14),str(stage17)],check=True)
     stage20=tmp/'stage20.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_18_20.py'),str(source_path),str(stage17),str(stage20)],check=True)
+    stage23=tmp/'stage23.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_21_23.py'),str(source_path),str(stage20),str(stage23)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage20),str(a.output)],check=True)
-print(f'Built first twenty pages only: {a.output}. Render and verify before delivery.')
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage23),str(a.output)],check=True)
+print(f'Built first twenty-three pages only: {a.output}. Render and verify before delivery.')
