@@ -42,7 +42,7 @@ class YekanTemplateTest(unittest.TestCase):
             self.assertEqual(etree.fromstring(a.read('word/footnotes.xml')).xpath('//w:t/text()',namespaces=NS),
                              etree.fromstring(b.read('word/footnotes.xml')).xpath('//w:t/text()',namespaces=NS))
     @unittest.skipUnless(SOURCE.exists(),'source not available')
-    def test_reusable_nine_page_builder_keeps_footnote(self):
+    def test_reusable_fourteen_page_builder_keeps_footnote(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/'out.docx'
             subprocess.run([sys.executable,str(ROOT/'tools/proposal_from_text.py'),'--input',str(ROOT/'examples/proposal-text.json'),
@@ -51,7 +51,7 @@ class YekanTemplateTest(unittest.TestCase):
                 root=etree.fromstring(z.read('word/document.xml'))
                 self.assertEqual(len(root.xpath('//w:footnoteReference',namespaces=NS)),1)
                 self.assertIn('word/footnotes.xml',z.namelist())
-                self.assertEqual(len(root.xpath("//w:body/w:p[w:pPr/w:pageBreakBefore[not(@w:val) or @w:val='1']]",namespaces=NS)),8)
+                self.assertEqual(len(root.xpath("//w:body/w:p[w:pPr/w:pageBreakBefore[not(@w:val) or @w:val='1']]",namespaces=NS)),13)
     def test_rendered_number_centers(self):
         try:
             import pymupdf

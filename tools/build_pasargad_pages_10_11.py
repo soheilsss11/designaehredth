@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 from copy import deepcopy
+import re
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement,parse_xml
@@ -10,7 +11,11 @@ from docx.shared import Pt,RGBColor
 from docx.text.paragraph import Paragraph
 
 root=Path(__file__).resolve().parents[1]
-src=Document(sys.argv[1]);doc=Document(sys.argv[2]);body=doc.element.body
+src=doc=body=None
+
+def setup(source,base):
+    global src,doc,body
+    src=Document(source);doc=Document(base);body=doc.element.body
 NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"'
 RED='EF4050'
 def css(x,y,w,h,z=1):return f'position:absolute;margin-left:{x}pt;margin-top:{y}pt;width:{w}pt;height:{h}pt;z-index:{z};mso-position-horizontal-relative:page;mso-position-vertical-relative:page'
@@ -28,7 +33,9 @@ def txt(r,value,x,y,w,h,size,color='333333',bold=False,align='both',z=20):
     pict=parse_xml(raw);box=pict.xpath('.//*[local-name()="txbxContent"]')[0];box.remove(box[0])
     if isinstance(value,int):node=deepcopy(src.paragraphs[value]._p)
     else:
-        node=OxmlElement('w:p');run=OxmlElement('w:r');t=OxmlElement('w:t');t.text=value;run.append(t);node.append(run)
+        node=OxmlElement('w:p');run=OxmlElement('w:r');t=OxmlElement('w:t');t.text=value
+        if value.startswith(' ') or value.endswith(' '):t.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+        run.append(t);node.append(run)
     box.append(node);p=Paragraph(node,doc);p.alignment={'both':WD_ALIGN_PARAGRAPH.JUSTIFY,'center':WD_ALIGN_PARAGRAPH.CENTER,'right':WD_ALIGN_PARAGRAPH.LEFT}[align]
     pp=p._p.get_or_add_pPr()
     if pp.find(qn('w:bidi')) is None:pp.append(OxmlElement('w:bidi'))
@@ -48,18 +55,24 @@ def badge(r,value,x,color=RED,fg='FFFFFF'):
     paint(r,shape('oval',x,546.52,27,27,color,10))
     txt(r,value,x,549,27,20,9.5,fg,False,'center',11)
 
-# Page 10: short chapter label as in the reference; original full heading is
-# reproduced, editable, as page 11's title.
-r=anchor();paint(r,shape('rect',0,0,595.28,595.28,'EF3D50',-20),shape('oval',394.8,278.1,36.8,36.8,'FFFFFF',4))
-txt(r,'بررسی وضعیت فعلی',115,262,270,65,24,'FFFFFF',True,'right',5)
-# Page 11: outline and doors are independent editable objects, not a page image.
-r=anchor();badge(r,'۶',31.03)
-paint(r,shape('oval',503,98,17.7,17.7,RED,5),shape('roundrect',132.8,165.9,325.9,152.6,'FFFFFF',2,stroke=RED,extra='arcsize="25%"'),
-      shape('oval',124,309,17.7,17.7,RED,5))
-txt(r,12,160,87,335,34,10,RED,True,'right')
-for points in [(194,177,254,210),(254,210,254,311),(254,311,194,279),(194,279,194,177),
-               (328,177,270,210),(270,210,270,311),(270,311,328,279),(328,279,328,177)]:paint(r,line(*points))
-paint(r,shape('oval',242,239,5,5,'FFFFFF',4,stroke=RED),shape('oval',276,239,5,5,'FFFFFF',4,stroke=RED))
-txt(r,13,74,342,446,100,8.5,'333333',False,'both')
-txt(r,14,74,445,446,65,8.5,'333333',False,'both')
-doc.core_properties.title='صفحات ۱ تا ۱۱ پیشنهاد بانک پاسارگاد';doc.save(sys.argv[3])
+def build(output):
+    # Page 10: short chapter label as in the reference; original full heading is
+    # reproduced, editable, as page 11's title.
+    chapter=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',src.paragraphs[12].text).split(':',1)[0].strip()
+    if not chapter or len(chapter)>24:raise ValueError('Chapter label too long for its reference position; manual layout required')
+    r=anchor();paint(r,shape('rect',0,0,595.28,595.28,'EF3D50',-20),shape('oval',394.8,278.1,36.8,36.8,'FFFFFF',4))
+    txt(r,chapter,115,262,270,65,24,'FFFFFF',True,'right',5)
+    # Page 11: outline and doors are independent editable objects, not a page image.
+    r=anchor();badge(r,'۶',31.03)
+    paint(r,shape('oval',503,98,17.7,17.7,RED,5),shape('roundrect',132.8,165.9,325.9,152.6,'FFFFFF',2,stroke=RED,extra='arcsize="25%"'),
+          shape('oval',124,309,17.7,17.7,RED,5))
+    txt(r,12,160,87,335,34,10,RED,True,'right')
+    for points in [(194,177,254,210),(254,210,254,311),(254,311,194,279),(194,279,194,177),
+                   (328,177,270,210),(270,210,270,311),(270,311,328,279),(328,279,328,177)]:paint(r,line(*points))
+    paint(r,shape('oval',242,239,5,5,'FFFFFF',4,stroke=RED),shape('oval',276,239,5,5,'FFFFFF',4,stroke=RED))
+    txt(r,13,74,342,446,100,8.5,'333333',False,'both')
+    txt(r,14,74,445,446,65,8.5,'333333',False,'both')
+    doc.core_properties.title='صفحات ۱ تا ۱۱ پیشنهاد بانک پاسارگاد';doc.save(output)
+
+if __name__ == '__main__':
+    setup(sys.argv[1],sys.argv[2]);build(sys.argv[3])
