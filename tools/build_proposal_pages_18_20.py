@@ -1,3 +1,5 @@
+# Historical layout helper: direct execution is disabled because its old
+# pagination included placeholder pages. Use build_proposal_compact_18_25.py.
 """Append axis D's title and description, and one text-free reference design.
 
 Usage: python tools/build_proposal_pages_18_20.py SOURCE.docx BASE.docx OUT.docx
@@ -29,4 +31,4 @@ def build(output):
     L.doc.save(output)
 
 if __name__ == '__main__':
-    L.setup(sys.argv[1],sys.argv[2]);build(sys.argv[3])
+    raise SystemExit('Obsolete placeholder layout; use tools/build_proposal_compact_18_25.py instead.')

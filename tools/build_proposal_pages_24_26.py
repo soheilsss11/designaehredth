@@ -1,3 +1,5 @@
+# Historical layout helper: direct execution is disabled because its old
+# pagination included placeholder pages. Use build_proposal_compact_18_25.py.
 """Append the two situation conclusions and the solution chapter divider.
 
 Usage: python tools/build_proposal_pages_24_26.py SOURCE.docx BASE.docx OUT.docx
@@ -22,14 +24,14 @@ def conclusion_page(index, number, left_curve):
     L.txt(r,index,173.73 if left_curve else 161.73,256.70 if left_curve else 248.17,262.8,125,8.5,'333333',False,'both',20)
 
 
-def solution_divider(index):
+def solution_divider(index, number="۲۱"):
     heading=L.src.paragraphs[index].text
     chapter=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',heading).strip()
     if not chapter or len(chapter)>30:raise ValueError('Solution heading too long for divider; manual layout required')
     r=L.anchor()
     L.paint(r,L.shape('rect',0,0,595.28,595.28,'EF3D50',-20),
             L.shape('oval',370.82,278.15,36.78,36.78,'FFFFFF',4))
-    L.badge(r,'۲۱',538.85)
+    L.badge(r,number,538.85)
     L.txt(r,chapter,100,262,261.5,65,28,'FFFFFF',True,'right',5)
 
 
@@ -41,4 +43,4 @@ def build(output):
     L.doc.save(output)
 
 if __name__=='__main__':
-    L.setup(sys.argv[1],sys.argv[2]);build(sys.argv[3])
+    raise SystemExit('Obsolete pagination; use tools/build_proposal_compact_18_25.py instead.')

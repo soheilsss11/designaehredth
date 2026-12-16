@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 plan = json.loads((root / 'plans/pasargad-dotone-pages.json').read_text())
 doc = Document(sys.argv[1])
 pages = plan['pages']
-assert [p['page'] for p in pages] == list(range(1, 39)), 'page sequence'
+assert [p['page'] for p in pages] == list(range(1, len(pages)+1)), 'page sequence'
 expected = [i for i,p in enumerate(doc.paragraphs) if p.text.strip()]
 actual = [i for page in pages for i in page.get('paragraphs', [])]
 assert actual == expected, f'paragraph coverage/order: missing={set(expected)-set(actual)} repeated={Counter(actual)}'

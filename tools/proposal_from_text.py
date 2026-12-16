@@ -1,9 +1,9 @@
-"""Build the currently supported first twenty-six pages from structured JSON.
+"""Build the currently supported first twenty-five pages from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
 
-This is a staged tool: it does not yet create pages 27 onward. See TEMPLATE-fa.md.
+This is a staged tool: it does not yet create pages 26 onward. See TEMPLATE-fa.md.
 """
 import argparse
 import io
@@ -29,8 +29,11 @@ keys=('cover_title','cover_subtitle','metadata','overview_heading','overview_par
       'overview_paragraph_2','goal_callout','goal_paragraph','theme_1','theme_2','theme_3','closing',
       'situation_heading','situation_intro_1','situation_intro_2','axis_a_title','axis_a_description','axis_b_title',
       'axis_b_description','axis_c_title','axis_c_description','axis_d_title','axis_d_description',
-      'situation_conclusion_1','situation_conclusion_2','solution_heading')
-limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550,350,350,36)
+      'situation_conclusion_1','situation_conclusion_2','solution_heading','solution_intro',
+      'solution_1_title','solution_1_description','solution_2_title','solution_2_description',
+      'solution_3_title','solution_3_description','solution_4_title','solution_4_description',
+      'solution_5_title','solution_5_description')
+limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550,350,350,36,330,55,210,55,210,55,210,55,210,55,210)
 for key,limit in zip(keys,limits):
     value=d.get(key)
     if not isinstance(value,str) or not value.strip():raise SystemExit(f'{key}: must be nonempty text')
@@ -40,6 +43,13 @@ for key,limit in zip(keys,limits):
 for key,letter in (('axis_a_title','الف'),('axis_b_title','ب'),('axis_c_title','ج'),('axis_d_title','د')):
     if not re.fullmatch(r'\s*'+letter+r'\.\s*\S.*',d[key],re.DOTALL):
         raise SystemExit(f'{key}: must start with {letter}. followed by a title')
+# Never silently ignore an extra solution: this staged layout currently supports
+# exactly five and needs redesign/pagination for a different count.
+extra=[k for k in d if re.fullmatch(r'solution_\d+_(?:title|description)',k) and k not in keys]
+if extra:raise SystemExit('This version supports exactly five solutions; unsupported fields: '+', '.join(sorted(extra)))
+for i in range(1,6):
+    if not re.match(r'^\s*['+'۱۲۳۴۵'[i-1]+str(i)+r']\.\s*\S',d[f'solution_{i}_title']):
+        raise SystemExit(f'solution_{i}_title: expected numbered title {i}.')
 if a.logo.suffix.lower() != '.png':raise SystemExit('logo must be a transparent PNG')
 image=Image.open(a.logo).convert('RGBA')
 if image.getchannel('A').getextrema()[0] != 0:raise SystemExit('logo needs transparency; opaque background is not accepted')
@@ -80,17 +90,19 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
                   d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],
                   d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
-                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading']):src.add_paragraph(value)
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading'],d['solution_intro'],
+                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')]):src.add_paragraph(value)
     src.save(source_path)
     if a.source_docx:
         original=Document(a.source_docx)
         expected=[d['overview_heading'],d['overview_paragraph_1'],d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
-                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading']]
-        if (len(original.paragraphs)<26 or [original.paragraphs[i].text for i in range(3,26)] != expected
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading'],d['solution_intro'],
+                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')]]
+        if (len(original.paragraphs)<37 or [original.paragraphs[i].text for i in range(3,37)] != expected
             or [original.paragraphs[i].text for i in (0,1)] != [d['cover_title'],d['cover_subtitle']]
             or not original.tables or original.tables[0].cell(0,0).text != d['metadata']):
-            raise SystemExit('source-docx title, metadata or paragraphs 3–25 do not match the JSON; refusing to alter or drop source text')
+            raise SystemExit('source-docx title, metadata or paragraphs 3–36 do not match the JSON; refusing to alter or drop source text')
         source_path=a.source_docx.resolve()
     subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(draft),str(base_path)],check=True)
     stage11=tmp/'stage11.docx';stage14=tmp/'stage14.docx'
@@ -98,12 +110,10 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_12_14.py'),str(source_path),str(stage11),str(stage14)],check=True)
     stage17=tmp/'stage17.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_15_17.py'),str(source_path),str(stage14),str(stage17)],check=True)
-    stage20=tmp/'stage20.docx'
-    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_18_20.py'),str(source_path),str(stage17),str(stage20)],check=True)
-    stage23=tmp/'stage23.docx'
-    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_21_23.py'),str(source_path),str(stage20),str(stage23)],check=True)
-    stage26=tmp/'stage26.docx'
-    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_24_26.py'),str(source_path),str(stage23),str(stage26)],check=True)
+    compact=tmp/'compact.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_compact_18_25.py'),str(source_path),str(stage17),str(compact)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage26),str(a.output)],check=True)
-print(f'Built first twenty-six pages only: {a.output}. Render and verify before delivery.')
+    typed=tmp/'typed.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(compact),str(typed)],check=True)
+    subprocess.run([sys.executable,str(ROOT/'tools/mark_pending_contents.py'),str(typed),str(a.output)],check=True)
+print(f'Built first twenty-five pages only: {a.output}. Render and verify before delivery.')

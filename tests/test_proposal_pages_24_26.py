@@ -25,7 +25,7 @@ class Pages24To26(unittest.TestCase):
    cmd=[sys.executable,str(ROOT/'tools/proposal_from_text.py'),'--input',str(f),'--logo',str(ROOT/'assets/pasargad-mark.png'),'--output',str(out)]
    subprocess.run(cmd,check=True,capture_output=True)
    with ZipFile(out) as z:
-    values=[text(p) for p in pars(z)[-3:]];self.assertIn(d['situation_conclusion_1'],values[0]);self.assertIn(d['situation_conclusion_2'],values[1]);self.assertIn('پاسخ تازه',values[2])
+    values=[text(p) for p in pars(z)[-6:-3]];self.assertIn(d['situation_conclusion_1'],values[0]);self.assertIn(d['situation_conclusion_2'],values[1]);self.assertIn('پاسخ تازه',values[2])
    d['situation_conclusion_1']='الف'*351;f.write_text(json.dumps(d,ensure_ascii=False));self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
  def test_pdf_numbers(self):
   try:import pymupdf
