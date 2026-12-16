@@ -11,6 +11,19 @@ import build_proposal_pages_24_26 as summaries
 
 
 def update_contents():
+    # Derive chapter labels from this source rather than reusing Pasargad
+    # headings for a different customer. The section page numbers are fixed
+    # only for this documented, fixed-count 32-page layout.
+    for ident,index,cut_colon in [('t1710',3,True),('t1711',12,True),('t1712',25,False),('t1713',47,False)]:
+        value=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',L.src.paragraphs[index].text).strip()
+        if cut_colon:value=value.split(':',1)[0].strip()
+        if not value or len(value)>40:raise ValueError(f'Contents heading {index} is too long; manual layout required')
+        found=L.body.xpath(f'.//*[@id="{ident}"]')
+        if len(found)!=1:raise ValueError('contents label missing: '+ident)
+        ts=found[0].xpath('.//*[local-name()="t"]')
+        if not ts:raise ValueError('contents label has no text: '+ident)
+        ts[0].text=value
+        for t in ts[1:]:t.text=''
     # Badges may be inline or detached, depending on typography stage. Locate
     # their common paragraph and numbered text rectangles by physical position.
     matches=L.body.xpath('.//*[@id="numbered1703"]')

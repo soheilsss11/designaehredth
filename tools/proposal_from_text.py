@@ -1,9 +1,9 @@
-"""Build the currently supported first twenty-five pages from structured JSON.
+"""Build the complete, fixed-structure 32-page proposal from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
 
-This is a staged tool: it does not yet create pages 26 onward. See TEMPLATE-fa.md.
+Fixed structure only; other source layouts and counts need adaptation. See TEMPLATE-fa.md.
 """
 import argparse
 import io
@@ -32,8 +32,11 @@ keys=('cover_title','cover_subtitle','metadata','overview_heading','overview_par
       'situation_conclusion_1','situation_conclusion_2','solution_heading','solution_intro',
       'solution_1_title','solution_1_description','solution_2_title','solution_2_description',
       'solution_3_title','solution_3_description','solution_4_title','solution_4_description',
-      'solution_5_title','solution_5_description')
-limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550,350,350,36,330,55,210,55,210,55,210,55,210,55,210)
+      'solution_5_title','solution_5_description',
+      'examples_heading','examples_intro','example_1','example_1_lesson','example_2','example_2_lesson',
+      'example_3','example_3_lesson','harmony_heading','harmony_description',
+      'cooperation_heading','cooperation_description','next_step_heading','next_step_description','closing_table')
+limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550,350,350,36,330,55,210,55,210,55,210,55,210,55,210,42,180,210,170,210,170,210,170,42,550,50,350,35,300,250)
 for key,limit in zip(keys,limits):
     value=d.get(key)
     if not isinstance(value,str) or not value.strip():raise SystemExit(f'{key}: must be nonempty text')
@@ -50,6 +53,10 @@ if extra:raise SystemExit('This version supports exactly five solutions; unsuppo
 for i in range(1,6):
     if not re.match(r'^\s*['+'۱۲۳۴۵'[i-1]+str(i)+r']\.\s*\S',d[f'solution_{i}_title']):
         raise SystemExit(f'solution_{i}_title: expected numbered title {i}.')
+extra_axes=[k for k in d if re.fullmatch(r'axis_[a-z]+_(?:title|description)',k) and k not in keys]
+if extra_axes:raise SystemExit('This version supports exactly four axes; unsupported fields: '+', '.join(sorted(extra_axes)))
+extras=[k for k in d if re.fullmatch(r'example_\d+(?:_lesson)?',k) and k not in keys]
+if extras:raise SystemExit('This version supports exactly three examples; unsupported fields: '+', '.join(sorted(extras)))
 if a.logo.suffix.lower() != '.png':raise SystemExit('logo must be a transparent PNG')
 image=Image.open(a.logo).convert('RGBA')
 if image.getchannel('A').getextrema()[0] != 0:raise SystemExit('logo needs transparency; opaque background is not accepted')
@@ -91,18 +98,24 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
                   d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
                   d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading'],d['solution_intro'],
-                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')]):src.add_paragraph(value)
+                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')],
+                  d['examples_heading'],d['examples_intro'],d['example_1'],d['example_1_lesson'],d['example_2'],d['example_2_lesson'],d['example_3'],d['example_3_lesson'],d['harmony_heading'],d['harmony_description'],d['cooperation_heading'],d['cooperation_description'],d['next_step_heading'],d['next_step_description']):src.add_paragraph(value)
+    src.add_table(rows=1,cols=1).cell(0,0).text=d['metadata']
+    src.add_table(rows=1,cols=1).cell(0,0).text=d['closing_table']
     src.save(source_path)
     if a.source_docx:
         original=Document(a.source_docx)
         expected=[d['overview_heading'],d['overview_paragraph_1'],d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
                   d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading'],d['solution_intro'],
-                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')]]
-        if (len(original.paragraphs)<37 or [original.paragraphs[i].text for i in range(3,37)] != expected
+                  *[d[f'solution_{i}_{part}'] for i in range(1,6) for part in ('title','description')],
+                  d['examples_heading'],d['examples_intro'],d['example_1'],d['example_1_lesson'],d['example_2'],d['example_2_lesson'],d['example_3'],d['example_3_lesson'],d['harmony_heading'],d['harmony_description'],d['cooperation_heading'],d['cooperation_description'],d['next_step_heading'],d['next_step_description']]
+        if (len(original.paragraphs)<51 or [original.paragraphs[i].text for i in range(3,51)] != expected
             or [original.paragraphs[i].text for i in (0,1)] != [d['cover_title'],d['cover_subtitle']]
-            or not original.tables or original.tables[0].cell(0,0).text != d['metadata']):
-            raise SystemExit('source-docx title, metadata or paragraphs 3–36 do not match the JSON; refusing to alter or drop source text')
+            or any(p.text.strip() for p in original.paragraphs[51:])
+            or len(original.tables)!=2 or len(original.tables[0].rows)!=1 or len(original.tables[0].columns)!=1 or original.tables[0].cell(0,0).text != d['metadata']
+            or len(original.tables[1].rows)!=1 or len(original.tables[1].columns)!=1 or original.tables[1].cell(0,0).text != d['closing_table']):
+            raise SystemExit('source-docx title, metadata or paragraphs 3–50 do not match the JSON; refusing to alter or drop source text')
         source_path=a.source_docx.resolve()
     subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(draft),str(base_path)],check=True)
     stage11=tmp/'stage11.docx';stage14=tmp/'stage14.docx'
@@ -112,8 +125,8 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_15_17.py'),str(source_path),str(stage14),str(stage17)],check=True)
     compact=tmp/'compact.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_compact_18_25.py'),str(source_path),str(stage17),str(compact)],check=True)
+    complete=tmp/'complete.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_remaining_26_32.py'),str(source_path),str(compact),str(complete)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    typed=tmp/'typed.docx'
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(compact),str(typed)],check=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/mark_pending_contents.py'),str(typed),str(a.output)],check=True)
-print(f'Built first twenty-five pages only: {a.output}. Render and verify before delivery.')
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(a.output)],check=True)
+print(f'Built the 32-page fixed-structure proposal: {a.output}. Render and verify before delivery.')

@@ -235,15 +235,7 @@
       "tables": [
         1
       ]
-    },
-    {
-      "page": 33,
-      "role": "پایان و اطلاعات تماس"
-    },
-    {
-      "page": 34,
-      "role": "پایان"
     }
   ],
-  "status": "Pages 1–25 are built; page numbers after 25 are provisional and must be rechecked against source content before building."
+  "status": "All source text and both source table texts have been mapped; final pagination is 32 pages. First table content is an editable page-2 text box; second remains an editable table."
 }
