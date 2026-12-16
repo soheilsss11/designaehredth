@@ -19,6 +19,7 @@ class CoverV14Tests(unittest.TestCase):
             assert archive.testzip() is None
             cls.cover = etree.fromstring(archive.read('word/document.xml'))
             cls.media = [name for name in archive.namelist() if name.startswith('word/media/')]
+            cls.media_bytes = archive.read(cls.media[0]) if len(cls.media) == 1 else None
 
     def test_exact_original_frame_elements(self):
         for shape_id in ('s1', 's2', 's3', 's4', 's5'):
@@ -39,8 +40,9 @@ class CoverV14Tests(unittest.TestCase):
         self.assertFalse(self.cover.xpath('//*[@id="im6" or @id="t9"]'))
 
     def test_transparency(self):
-        logo = Image.open(ROOT / 'assets/pasargad-mark-transparent.png').convert('RGBA')
+        logo = Image.open(ROOT / 'assets/pasargad-mark.png').convert('RGBA')
         self.assertEqual(logo.getpixel((0, 0))[3], 0)
+        self.assertEqual(self.media_bytes, (ROOT / 'assets/pasargad-mark.png').read_bytes())
 
 
 if __name__ == '__main__':

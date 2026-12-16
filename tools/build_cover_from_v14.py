@@ -30,7 +30,7 @@ for pict in list(cover.xpath('.//w:pict')):
 
 # The new transparent logo is the only image. Keep its aspect ratio and centre
 # it in the original portrait's vertical area.
-with open(ROOT / 'assets/pasargad-mark-transparent.png', 'rb') as image:
+with open(ROOT / 'assets/pasargad-mark.png', 'rb') as image:
     rid, _ = doc.part.get_or_add_image(image)
 from docx.oxml import parse_xml
 logo = parse_xml(f'''<w:pict xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><v:rect id="pasargadLogo" style="position:absolute;margin-left:220.00pt;margin-top:152.95pt;width:154.55pt;height:190.25pt;z-index:6001;mso-position-horizontal-relative:page;mso-position-vertical-relative:page" stroked="f"><v:imagedata r:id="{rid}" o:title="نشان بانک پاسارگاد"/></v:rect></w:pict>''')
