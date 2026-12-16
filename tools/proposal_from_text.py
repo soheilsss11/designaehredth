@@ -1,9 +1,9 @@
-"""Build the currently supported first twenty-three pages from structured JSON.
+"""Build the currently supported first twenty-six pages from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
 
-This is a staged tool: it does not yet create pages 24 onward. See TEMPLATE-fa.md.
+This is a staged tool: it does not yet create pages 27 onward. See TEMPLATE-fa.md.
 """
 import argparse
 import io
@@ -28,8 +28,9 @@ d=json.loads(a.input.read_text(encoding='utf-8'))
 keys=('cover_title','cover_subtitle','metadata','overview_heading','overview_paragraph_1',
       'overview_paragraph_2','goal_callout','goal_paragraph','theme_1','theme_2','theme_3','closing',
       'situation_heading','situation_intro_1','situation_intro_2','axis_a_title','axis_a_description','axis_b_title',
-      'axis_b_description','axis_c_title','axis_c_description','axis_d_title','axis_d_description')
-limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550)
+      'axis_b_description','axis_c_title','axis_c_description','axis_d_title','axis_d_description',
+      'situation_conclusion_1','situation_conclusion_2','solution_heading')
+limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550,54,550,350,350,36)
 for key,limit in zip(keys,limits):
     value=d.get(key)
     if not isinstance(value,str) or not value.strip():raise SystemExit(f'{key}: must be nonempty text')
@@ -79,17 +80,17 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
                   d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],
                   d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
-                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description']):src.add_paragraph(value)
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading']):src.add_paragraph(value)
     src.save(source_path)
     if a.source_docx:
         original=Document(a.source_docx)
         expected=[d['overview_heading'],d['overview_paragraph_1'],d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
                   d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
-                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description']]
-        if (len(original.paragraphs)<23 or [original.paragraphs[i].text for i in range(3,23)] != expected
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description'],d['axis_d_title'],d['axis_d_description'],d['situation_conclusion_1'],d['situation_conclusion_2'],d['solution_heading']]
+        if (len(original.paragraphs)<26 or [original.paragraphs[i].text for i in range(3,26)] != expected
             or [original.paragraphs[i].text for i in (0,1)] != [d['cover_title'],d['cover_subtitle']]
             or not original.tables or original.tables[0].cell(0,0).text != d['metadata']):
-            raise SystemExit('source-docx title, metadata or paragraphs 3–22 do not match the JSON; refusing to alter or drop source text')
+            raise SystemExit('source-docx title, metadata or paragraphs 3–25 do not match the JSON; refusing to alter or drop source text')
         source_path=a.source_docx.resolve()
     subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(draft),str(base_path)],check=True)
     stage11=tmp/'stage11.docx';stage14=tmp/'stage14.docx'
@@ -101,6 +102,8 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_18_20.py'),str(source_path),str(stage17),str(stage20)],check=True)
     stage23=tmp/'stage23.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_21_23.py'),str(source_path),str(stage20),str(stage23)],check=True)
+    stage26=tmp/'stage26.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_24_26.py'),str(source_path),str(stage23),str(stage26)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage23),str(a.output)],check=True)
-print(f'Built first twenty-three pages only: {a.output}. Render and verify before delivery.')
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage26),str(a.output)],check=True)
+print(f'Built first twenty-six pages only: {a.output}. Render and verify before delivery.')

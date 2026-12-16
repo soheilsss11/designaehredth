@@ -24,7 +24,7 @@ class Pages21To23(unittest.TestCase):
    if SOURCE.exists():cmd.extend(['--source-docx',str(SOURCE)])
    subprocess.run(cmd,check=True,capture_output=True)
    with ZipFile(result) as z:
-    ps=paragraphs(z);self.assertEqual([text(p) for p in ps[-3:]],['۱۶','۱۷','۱۸'])
+    ps=paragraphs(z);self.assertEqual([text(p) for p in ps[-6:-3]],['۱۶','۱۷','۱۸'])
  def test_rendered_numbers(self):
   try:import pymupdf
   except ImportError:self.skipTest('PyMuPDF unavailable')
