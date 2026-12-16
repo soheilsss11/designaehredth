@@ -16,36 +16,36 @@ from docx.shared import Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 root=Path(__file__).resolve().parents[1]
-source=Document(sys.argv[1]);doc=Document(root/'pasargad-pages-1-6.docx')
+source=Document(sys.argv[1]);doc=Document(sys.argv[3] if len(sys.argv)>3 else root/'pasargad-pages-1-6.docx')
 body=doc.element.body
 # Reserve vertical space for the real footnote rather than clipping it at the page edge.
 doc.sections[0].bottom_margin=Pt(55)
 # Retain the authentic Word footnote part and its existing reference id.
-rel=next(r for r in source.part.rels.values() if r.reltype==RT.FOOTNOTES)
-doc.part.relate_to(rel.target_part,RT.FOOTNOTES)
-# Keep footnote text and identity; use a smaller legible size so it fits.
-notes=etree.fromstring(rel.target_part.blob)
-ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-for r in notes.xpath('.//w:footnote[not(@w:type)]//w:r[.//w:t]',namespaces=ns):
-    rp=r.find(qn('w:rPr'))
-    if rp is None:rp=OxmlElement('w:rPr');r.insert(0,rp)
-    for tag in ('sz','szCs'):
-        el=rp.find(qn('w:'+tag))
-        if el is None:el=OxmlElement('w:'+tag);rp.append(el)
-        el.set(qn('w:val'),'15')
-    fonts=rp.find(qn('w:rFonts'))
-    if fonts is None:fonts=OxmlElement('w:rFonts');rp.insert(0,fonts)
-    for attr in ('ascii','hAnsi','eastAsia','cs'):fonts.set(qn('w:'+attr),'IRANYekan')
-for p in notes.xpath('.//w:footnote[not(@w:type)]/w:p',namespaces=ns):
-    pp=p.find(qn('w:pPr'))
-    if pp is None:pp=OxmlElement('w:pPr');p.insert(0,pp)
-    ind=pp.find(qn('w:ind'))
-    if ind is None:ind=OxmlElement('w:ind');pp.append(ind)
-    ind.set(qn('w:left'),'1200');ind.set(qn('w:right'),'1200')
-    jc=pp.find(qn('w:jc'))
-    if jc is not None:jc.set(qn('w:val'),'both')
-rel.target_part._blob=etree.tostring(notes,encoding='UTF-8',xml_declaration=True,standalone=True)
-
+rel=next((r for r in source.part.rels.values() if r.reltype==RT.FOOTNOTES),None)
+if rel is not None:
+    doc.part.relate_to(rel.target_part,RT.FOOTNOTES)
+    # Keep footnote text and identity; use a smaller legible size so it fits.
+    notes=etree.fromstring(rel.target_part.blob)
+    ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    for r in notes.xpath('.//w:footnote[not(@w:type)]//w:r[.//w:t]',namespaces=ns):
+        rp=r.find(qn('w:rPr'))
+        if rp is None:rp=OxmlElement('w:rPr');r.insert(0,rp)
+        for tag in ('sz','szCs'):
+            el=rp.find(qn('w:'+tag))
+            if el is None:el=OxmlElement('w:'+tag);rp.append(el)
+            el.set(qn('w:val'),'15')
+        fonts=rp.find(qn('w:rFonts'))
+        if fonts is None:fonts=OxmlElement('w:rFonts');rp.insert(0,fonts)
+        for attr in ('ascii','hAnsi','eastAsia','cs'):fonts.set(qn('w:'+attr),'IRANYekan')
+    for p in notes.xpath('.//w:footnote[not(@w:type)]/w:p',namespaces=ns):
+        pp=p.find(qn('w:pPr'))
+        if pp is None:pp=OxmlElement('w:pPr');p.insert(0,pp)
+        ind=pp.find(qn('w:ind'))
+        if ind is None:ind=OxmlElement('w:ind');pp.append(ind)
+        ind.set(qn('w:left'),'1200');ind.set(qn('w:right'),'1200')
+        jc=pp.find(qn('w:jc'))
+        if jc is not None:jc.set(qn('w:val'),'both')
+    rel.target_part._blob=etree.tostring(notes,encoding='UTF-8',xml_declaration=True,standalone=True)
 NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"'
 RED='EF4050'
 
@@ -114,7 +114,7 @@ def attach_text(index,top,after=0):
 
 # Page 7. All source paragraph text and the real note reference remain inline,
 # so Word itself controls footnote placement. Shapes are independent objects.
-r=anchor();number(r,2);header(r,'مروری کلان: اعتماد در تجربه روزمره بانکداری')
+r=anchor();number(r,2);header(r,source.paragraphs[3].text)
 paint(r,shape('roundrect',142.3,98.4,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',160,97.5,20,40,'FFFFFF',3),shape('rect',141,116,40,20,'FFFFFF',3),
       shape('rect',142.3,116,0.65,138,RED,4),shape('rect',160,98.4,158,.65,RED,4),
@@ -142,7 +142,7 @@ for i,idx in enumerate((8,9,10)):
     y=248.6+i*65
     paint(r,shape('roundrect',79.4,y,424,51,'FFFFFF',3,outline=RED,extra='arcsize="50%"'),
           shape('roundrect',365,y-12,124,25,RED,5,extra='arcsize="50%"'))
-    textbox(r,('شناخت عموم‌ها','اعتماد در تجربه خدمت','اعتبار اجتماعی')[i],370,y-10,114,20,7.5,'FFFFFF','center',True,6)
+    textbox(r,re.split(r'[:：]',source.paragraphs[idx].text,maxsplit=1)[0],370,y-10,114,20,7.5,'FFFFFF','center',True,6)
     textbox(r,idx,100,y+18,381,27,8,'333333','center',False)
 paint(r,shape('roundrect',79.4,458,424,45,RED,3,extra='arcsize="50%"'))
 textbox(r,11,100,465,381,32,8.5,'FFFFFF','center',False)
