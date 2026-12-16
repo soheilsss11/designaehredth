@@ -49,7 +49,7 @@ class CoverV14Tests(unittest.TestCase):
         self.assertEqual(logo.tobytes(), expected.tobytes())
         self.assertEqual(logo.getpixel((0, 0))[3], 0)
         shape = self.cover.xpath('//*[@id="pasargadLogo"]')[0]
-        self.assertEqual(shape.get('filled'), 'f')
+        self.assertEqual(shape.get('fillcolor'), '#EF4050')
         style = shape.get('style')
         width = float(re.search(r'(?:^|;)width:([\d.]+)pt', style).group(1))
         height = float(re.search(r'(?:^|;)height:([\d.]+)pt', style).group(1))

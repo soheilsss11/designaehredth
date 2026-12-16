@@ -28,16 +28,13 @@ for pict in list(cover.xpath('.//w:pict')):
     if any(el.get('id') in ('im6', 't9') for el in pict):
         pict.getparent().remove(pict)
 
-# The new transparent logo is the only image. Keep its aspect ratio and centre
-# it in the original portrait's vertical area.
+# The logo PNG retains its transparency. Explicitly match the shape fill to
+# the cover red in case Word composites the image over its shape fill.
+from docx.oxml import parse_xml
 with open(ROOT / 'assets/pasargad-mark-cropped.png', 'rb') as image:
     rid, _ = doc.part.get_or_add_image(image)
-from docx.oxml import parse_xml
-logo = parse_xml(f'''<w:pict xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><v:rect id="pasargadLogo" style="position:absolute;margin-left:220.00pt;margin-top:159.76pt;width:154.55pt;height:176.63pt;z-index:6001;mso-position-horizontal-relative:page;mso-position-vertical-relative:page" stroked="f" filled="f"><v:imagedata r:id="{rid}" o:title="نشان بانک پاسارگاد"/></v:rect></w:pict>''')
-# Original VML shapes have explicit z-indices, so append order does not alter
-# the drawing order in Word.
-run = cover.xpath('./w:r')[0]
-run.append(logo)
+logo = parse_xml(f'''<w:pict xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><v:rect id="pasargadLogo" style="position:absolute;margin-left:220.00pt;margin-top:159.76pt;width:154.55pt;height:176.63pt;z-index:6001;mso-position-horizontal-relative:page;mso-position-vertical-relative:page" fillcolor="#EF4050" stroked="f"><v:imagedata r:id="{rid}" o:title="نشان بانک پاسارگاد"/></v:rect></w:pict>''')
+cover.xpath('./w:r')[0].append(logo)
 
 for shape_id, text in zip(('t7', 't8'), titles):
     shape = next(el for el in cover.xpath('.//*[local-name()="shape"]') if el.get('id') == shape_id)
@@ -62,6 +59,7 @@ for shape_id, text in zip(('t7', 't8'), titles):
 # Remove image relationships not used by the cover, so the old portrait and
 # unrelated pages are not embedded in the new one-page file.
 used = {el.get(qn('r:id')) for el in cover.xpath('.//*[local-name()="imagedata"]')}
+used.update(el.get(qn('r:id')) for el in cover.xpath('.//*[local-name()="image"]'))
 for rel_id, relationship in list(doc.part.rels.items()):
     if relationship.reltype.endswith('/image') and rel_id not in used:
         doc.part.drop_rel(rel_id)
