@@ -125,10 +125,13 @@ def number(run, n, right=False, inverted=False):
     paint(run, [rect('oval',x,546,27,27,color,10), text_shape(persian(n),x,549,27,21,9.5,fg,11)])
 
 
-def page_title(run, title):
-    paint(run,[rect('oval',503,90,18,18,RED,10), text_shape(title,150,87,346,26,12.5,RED,11,'left',True),
+def page_title(run, title, footnote=False):
+    shapes=[rect('oval',503,90,18,18,RED,10), text_shape(title,150,87,346,26,12.5,RED,11,'left',True),
                rect('rect',142,98,175,.7,RED,8), rect('rect',142,98,.7,85,RED,8),
-               rect('rect',0,482,455,.7,RED,8), rect('rect',455,418,.7,64,RED,8)])
+              ]
+    if not footnote:
+        shapes.extend([rect('rect',0,482,455,.7,RED,8), rect('rect',455,418,.7,64,RED,8)])
+    paint(run, shapes)
 
 
 def add_table(item):
@@ -156,13 +159,25 @@ for item in paras[2:]:
     sections[-1][1].append(item)
 
 # Fit variable-length content to pages; never truncate a paragraph.
+def is_heading(item):
+    text=item[2]
+    return bool(len(text)<90 and (item[4] or re.match(r'^[الفبجدهو]\.\s',text)
+                or re.match(r'^[۰-۹0-9]+\.\s',text)
+                or text in ('الگوهای جهانی','هارمونی پیشنهادی آرون','گام بعدی')
+                or text.startswith('مروری کلان:')))
+
 def partition(items):
     groups=[]; current=[]; cost=0
     for item in items:
-        text=item[2]
-        units=len(text)+65
-        if current and cost+units>500:
-            groups.append(current);current=[];cost=0
+        units=len(item[2])+65
+        if current and cost+units>1050:
+            # A heading must not end a page without the paragraph after it.
+            if is_heading(current[-1]):
+                if len(current)>1:
+                    heading=current.pop();groups.append(current)
+                    current=[heading];cost=len(heading[2])+65
+            else:
+                groups.append(current);current=[];cost=0
         current.append(item);cost+=units
     if current:groups.append(current)
     return groups
@@ -174,11 +189,15 @@ for gr in groups:
 
 # 1. Cover, with source title, bank identity and separate editable frame.
 a=page_anchor(True);background(a)
+# Reconstruct the rounded white frame as independent Word shapes so it stays
+# editable and displays in both Word and LibreOffice. The bank mark is a
+# separate transparent image, positioned at the centre of the reference frame.
 paint(a,[rect('roundrect',94,91,407,407,'FFFFFF',-19,extra='arcsize="50%"'),
          rect('roundrect',115,112,365,365,RED,-18,extra='arcsize="42%"'),
          rect('rect',430,85,80,77,RED,-17),rect('oval',410,91,21,21,'FFFFFF',-16),
          rect('oval',480,159,21,21,'FFFFFF',-15),rect('rect',480,169,21,15,'FFFFFF',-14),
-         rect('oval',456,95,42,42,'FFFFFF',-13),image_shape('assets/pasargad-mark.png',213,168,170,170,4)])
+         rect('oval',456,95,42,42,'FFFFFF',-13),
+         image_shape('assets/pasargad-mark-transparent.png',228,160,139,171,4)])
 append_original(cover1,13.0,'FFFFFF',True,'center',before=279,after=2,keep=True)
 append_original(cover2,15.0,'FFFFFF',True,'center',before=0,after=0)
 
@@ -228,7 +247,8 @@ for (label, _), source_groups, start in zip(sections, groups, starts):
                      rect('rect',0,361,430,.7,RED,5),rect('oval',422,352,18,18,RED,6)])
             append_original(group[0],22,'555555',True,'right',before=190,after=0)
             continue
-        page_title(a,label)
+        has_note = any(item[1].xpath('.//w:footnoteReference') for item in group)
+        page_title(a,label,has_note)
         graphic_page = label == 'بررسی وضعیت فعلی' and j == 0
         if graphic_page:
             # An editable door-like illustration, modelled after the line art
@@ -240,7 +260,7 @@ for (label, _), source_groups, start in zip(sections, groups, starts):
         spacer=doc.add_paragraph();spacer.paragraph_format.space_after=Pt(0);spacer.paragraph_format.space_before=Pt(238 if graphic_page else 100);spacer.paragraph_format.line_spacing=Pt(1)
         for item in group:
             text=item[2]
-            heading=(len(text)<90 and (item[4] or re.match(r'^[الفبجدهو]\.\s',text) or re.match(r'^[۰-۹0-9]+\.\s',text) or text in ('الگوهای جهانی','هارمونی پیشنهادی آرون','گام بعدی') or text.startswith('مروری کلان:')))
+            heading=is_heading(item)
             p=append_original(item, 11 if heading else 8.5, RED if heading else '3E3E3E', heading,'right' if heading else 'both',before=4 if heading else 0,after=6,keep=heading)
             if item[3].startswith('List'):p.paragraph_format.right_indent=Pt(14)
 
