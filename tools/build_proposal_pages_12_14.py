@@ -8,7 +8,6 @@ import re
 import sys
 import build_pasargad_pages_10_11 as L
 
-L.setup(sys.argv[1],sys.argv[2])
 
 def split_title(index,letter):
     value=L.src.paragraphs[index].text
@@ -25,8 +24,12 @@ def title_page(index,letter,number,band_x):
     # Reference title band continues past the page edge.
     L.paint(r,L.shape('roundrect',band_x,205.3,595.28-band_x+16,57.7,'EF3D50',4,extra='arcsize="55%"'),
             L.shape('rect',0,361.4,431.2,.7,L.RED,3),L.shape('oval',422.3,351.5,17.7,17.7,L.RED,4))
-    L.txt(r,marker,band_x+10,190,110,86,55,'FFFFFF',True,'center',5)
-    L.txt(r,title,115,274,321,67,20,'606161',True,'right',5)
+    # Character-specific optical placement follows the differing glyph bounds
+    # of الف، ب and ج in the vector reference.
+    marker_x={'الف':337.4,'ب':355.2,'ج':360.8}.get(letter,band_x+10)
+    marker_y={'الف':196.2,'ب':187.8,'ج':185.8}.get(letter,190)
+    L.txt(r,marker,marker_x,marker_y,110,86,55.5,'FFFFFF',True,'center',5)
+    L.txt(r,title,115,274,321,67,22,'606161',True,'right',5)
 
 def curve_description(r):
     # Three quarter-circles and straight lines approximate the reference's
@@ -45,10 +48,17 @@ def curve_description(r):
             L.shape('rect',502.69,361.1,92.6,.65,L.RED,4),
             L.shape('oval',207.79,284.79,17.73,17.73,L.RED,5))
 
-title_page(15,'الف','۷',321.7)
-r=L.anchor();L.badge(r,'۸',31.03);curve_description(r)
-# Paragraph remains a single editable justified block, with no omission.
-if len(L.src.paragraphs[16].text)>550:raise ValueError('Axis description too long for the fixed page; manual pagination required')
-L.txt(r,16,95.8,343.5,262.7,180,8.5,'333333',False,'both',20)
-title_page(17,'ب','۹',361.8)
-L.doc.core_properties.title='صفحات ۱ تا ۱۴ پیشنهاد';L.doc.save(sys.argv[3])
+def description_page(index,number):
+    if len(L.src.paragraphs[index].text)>550:
+        raise ValueError(f'Axis description too long in paragraph {index}; manual pagination required')
+    r=L.anchor();L.badge(r,number,31.03);curve_description(r)
+    L.txt(r,index,95.8,343.5,262.7,180,8.5,'333333',False,'both',20)
+
+def build(output):
+    title_page(15,'الف','۷',321.7)
+    description_page(16,'۸')
+    title_page(17,'ب','۹',361.8)
+    L.doc.core_properties.title='صفحات ۱ تا ۱۴ پیشنهاد';L.doc.save(output)
+
+if __name__ == '__main__':
+    L.setup(sys.argv[1],sys.argv[2]);build(sys.argv[3])

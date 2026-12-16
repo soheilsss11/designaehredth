@@ -1,9 +1,9 @@
-"""Build the currently supported first fourteen pages from structured JSON.
+"""Build the currently supported first seventeen pages from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
 
-This is a staged tool: it does not yet create pages 15 onward. See TEMPLATE-fa.md.
+This is a staged tool: it does not yet create pages 18 onward. See TEMPLATE-fa.md.
 """
 import argparse
 import io
@@ -27,15 +27,16 @@ a=p.parse_args()
 d=json.loads(a.input.read_text(encoding='utf-8'))
 keys=('cover_title','cover_subtitle','metadata','overview_heading','overview_paragraph_1',
       'overview_paragraph_2','goal_callout','goal_paragraph','theme_1','theme_2','theme_3','closing',
-      'situation_heading','situation_intro_1','situation_intro_2','axis_a_title','axis_a_description','axis_b_title')
-limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54)
+      'situation_heading','situation_intro_1','situation_intro_2','axis_a_title','axis_a_description','axis_b_title',
+      'axis_b_description','axis_c_title','axis_c_description')
+limits=(70,70,100,65,350,350,380,340,150,150,150,140,65,500,350,54,550,54,550,54,550)
 for key,limit in zip(keys,limits):
     value=d.get(key)
     if not isinstance(value,str) or not value.strip():raise SystemExit(f'{key}: must be nonempty text')
     if len(value)>limit:raise SystemExit(f'{key}: {len(value)} characters exceeds conservative limit {limit}; manual layout required')
     if key.startswith('theme_') and (':' not in value or len(value.split(':',1)[0])>25):
         raise SystemExit(f'{key}: use a short label followed by a colon and description')
-for key,letter in (('axis_a_title','الف'),('axis_b_title','ب')):
+for key,letter in (('axis_a_title','الف'),('axis_b_title','ب'),('axis_c_title','ج')):
     if not re.fullmatch(r'\s*'+letter+r'\.\s*\S.*',d[key],re.DOTALL):
         raise SystemExit(f'{key}: must start with {letter}. followed by a title')
 if a.logo.suffix.lower() != '.png':raise SystemExit('logo must be a transparent PNG')
@@ -77,21 +78,25 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     for value in (d['cover_title'],d['cover_subtitle'],'',d['overview_heading'],d['overview_paragraph_1'],
                   d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],
                   d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
-                  d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title']):src.add_paragraph(value)
+                  d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description']):src.add_paragraph(value)
     src.save(source_path)
     if a.source_docx:
         original=Document(a.source_docx)
         expected=[d['overview_heading'],d['overview_paragraph_1'],d['overview_paragraph_2'],d['goal_callout'],d['goal_paragraph'],d['theme_1'],d['theme_2'],d['theme_3'],d['closing'],d['situation_heading'],d['situation_intro_1'],
-                  d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title']]
-        if (len(original.paragraphs)<18 or [original.paragraphs[i].text for i in range(3,18)] != expected
+                  d['situation_intro_2'],d['axis_a_title'],d['axis_a_description'],d['axis_b_title'],
+                  d['axis_b_description'],d['axis_c_title'],d['axis_c_description']]
+        if (len(original.paragraphs)<21 or [original.paragraphs[i].text for i in range(3,21)] != expected
             or [original.paragraphs[i].text for i in (0,1)] != [d['cover_title'],d['cover_subtitle']]
             or not original.tables or original.tables[0].cell(0,0).text != d['metadata']):
-            raise SystemExit('source-docx title, metadata or paragraphs 3–17 do not match the JSON; refusing to alter or drop source text')
+            raise SystemExit('source-docx title, metadata or paragraphs 3–20 do not match the JSON; refusing to alter or drop source text')
         source_path=a.source_docx.resolve()
     subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(draft),str(base_path)],check=True)
     stage11=tmp/'stage11.docx';stage14=tmp/'stage14.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_10_11.py'),str(source_path),str(draft),str(stage11)],check=True)
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_12_14.py'),str(source_path),str(stage11),str(stage14)],check=True)
+    stage17=tmp/'stage17.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_pages_15_17.py'),str(source_path),str(stage14),str(stage17)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage14),str(a.output)],check=True)
-print(f'Built first fourteen pages only: {a.output}. Render and verify before delivery.')
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(stage17),str(a.output)],check=True)
+print(f'Built first seventeen pages only: {a.output}. Render and verify before delivery.')
