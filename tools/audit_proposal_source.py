@@ -19,13 +19,13 @@ def note_text(path):
 def audit(source_path, output_path):
     source=Document(source_path);output=Document(output_path)
     text=''.join(output.element.body.xpath('.//w:t/text()'))
-    missing=[i for i,p in enumerate(source.paragraphs) if p.text.strip() and p.text not in text]
+    missing=[i for i,p in enumerate(source.paragraphs) if p.text.strip() and p.text.replace('\n','') not in text]
     missing_tables=[]
     for i,t in enumerate(source.tables):
         for row in t.rows:
             for cell in row.cells:
                 for p in cell.paragraphs:
-                    if p.text.strip() and p.text not in text: missing_tables.append(i)
+                    if p.text.strip() and p.text.replace('\n','') not in text: missing_tables.append(i)
     if missing or missing_tables: raise ValueError(f'Missing source paragraphs {missing}; missing table text {missing_tables}')
     if note_text(source_path)!=note_text(output_path): raise ValueError('Footnote text differs')
     a=len(source.element.body.xpath('.//w:footnoteReference'));b=len(output.element.body.xpath('.//w:footnoteReference'))

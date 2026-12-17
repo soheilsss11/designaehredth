@@ -19,7 +19,10 @@ app = Flask(__name__, static_folder='static', static_url_path='')
 app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
 
 @app.get('/')
-def index(): return app.send_static_file('index.html')
+def index(): return app.send_static_file('studio.html')
+
+@app.get('/legacy')
+def legacy_index(): return app.send_static_file('index.html')
 
 def endpoint(base):
     u = urlparse(base.rstrip('/'))
@@ -258,5 +261,8 @@ def export(kind):
         if kind=='pdf': return send_file(make_pdf(d), as_attachment=True, download_name='proposal.pdf', mimetype='application/pdf')
         return jsonify(error='فرمت ناشناخته است.'), 404
     except (ValueError, TypeError) as e: return jsonify(error=str(e) or 'داده خروجی نامعتبر است.'), 400
+
+from studio_workflow import studio
+app.register_blueprint(studio)
 
 if __name__ == '__main__': app.run(host='0.0.0.0',port=int(os.environ.get('PORT',3000)))

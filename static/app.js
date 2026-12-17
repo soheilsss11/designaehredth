@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id); let data=null; let file=null; let generatedFile=null;
-const presets={token:'https://api.tokenrouter.com/v1',gap:'https://api.gapgpt.ir/v1',openai:'https://api.openai.com/v1',custom:''};
+const presets={kaya:'https://kayaai.ir/api',token:'https://api.tokenrouter.com/v1',gap:'https://api.gapgpt.ir/v1',openai:'https://api.openai.com/v1',custom:''};
 $('openSettings').onclick=()=>$('settings').showModal(); $('closeSettings').onclick=()=>$('settings').close(); $('saveSettings').onclick=()=>$('settings').close();
 $('provider').onchange=e=>{$('base').value=presets[e.target.value];}; $('toggleKey').onclick=()=>{const k=$('key');k.type=k.type==='password'?'text':'password';$('toggleKey').textContent=k.type==='password'?'نمایش':'پنهان';};
 $('text').oninput=()=>{$('count').textContent=$('text').value.length.toLocaleString('fa-IR')+' / ۳۰٬۰۰۰';};
