@@ -6,6 +6,9 @@ Usage: python tools/build_proposal_pages_12_14.py SOURCE.docx BASE.docx OUT.docx
 """
 import re
 import sys
+import os
+from functools import lru_cache
+from pathlib import Path
 import build_pasargad_pages_10_11 as L
 
 
@@ -16,6 +19,38 @@ def split_title(index,letter):
     # Whitespace after the dot belongs to the second text run, preserving the
     # exact original string when the two separately positioned elements join.
     return m.group(1)+'.',m.group(2)+m.group(3)
+
+@lru_cache(maxsize=1)
+def measurement_font():
+    # Real Arabic shaping rather than character count, preserving joiners and
+    # kerning. The local licensed font is not embedded or redistributed.
+    try:
+        import uharfbuzz as hb
+    except ImportError as exc:
+        raise RuntimeError('Install uharfbuzz for axis title measurement: pip install uharfbuzz') from exc
+    default=Path(__file__).resolve().parents[1]/'font/YekanBakh-Bold.ttf'
+    path=Path(os.environ.get('PROPOSAL_YEKAN_BOLD',str(default)))
+    if not path.is_file():
+        raise RuntimeError(f'Bold Yekan Bakh font required for title measurement: {path}; set PROPOSAL_YEKAN_BOLD to its TTF path')
+    face=hb.Face(path.read_bytes());font=hb.Font(face);font.scale=(face.upem,face.upem)
+    hb.ot_font_set_funcs(font)
+    return hb,font,face.upem
+
+
+def axis_title_layout(title):
+    """Return a one-line text box sized by shaped width, irrespective of axis.
+
+    Word/LibreOffice shaping may differ; leave a conservative allowance and
+    fail closed if the title cannot fit, rather than silently clipping it.
+    """
+    hb,font,upem=measurement_font()
+    buf=hb.Buffer();buf.add_str(title);buf.guess_segment_properties();hb.shape(font,buf)
+    width=sum(pos.x_advance for pos in buf.glyph_positions)*22/upem
+    required=width*1.07+8
+    if required<=321:return 115,321
+    if required>565:raise ValueError(f'Axis title needs {required:.1f}pt; maximum is 565pt; manual layout required')
+    return 15,565
+
 
 def title_page(index,letter,number,band_x):
     marker,title=split_title(index,letter)
@@ -29,7 +64,8 @@ def title_page(index,letter,number,band_x):
     marker_x={'الف':337.4,'ب':355.2,'ج':360.8,'د':360.8}.get(letter,band_x+10)
     marker_y={'الف':196.2,'ب':187.8,'ج':204.0,'د':194.2}.get(letter,190)
     L.txt(r,marker,marker_x,marker_y,110,52 if letter=='ج' else 86,34 if letter=='ج' else 55.5,'FFFFFF',True,'center',5)
-    L.txt(r,title,15 if letter=='ج' else 115,274,565 if letter=='ج' else 321,67,22,'606161',True,'right',5)
+    x,width=axis_title_layout(title)
+    L.txt(r,title,x,274,width,67,22,'606161',True,'right',5)
 
 def curve_description(r):
     # Three quarter-circles and straight lines approximate the reference's
