@@ -25,7 +25,7 @@ def label_page(index,number):
 
 def global_examples():
     if len(L.src.paragraphs[38].text)>180:raise ValueError('Global introduction too long')
-    r=L.anchor();L.badge(r,'۲۲',31.03)
+    r=L.anchor();L.badge(r,'۲۱',31.03)
     # A top curve and three separate editable outlined cards adapted to the
     # three examples in the source (rather than four in the reference).
     L.paint(r,L.shape('roundrect',216.65,55,239.5,100,'FFFFFF',2,stroke=L.RED,extra='arcsize="35%"'),
@@ -48,14 +48,14 @@ def cooperation_divider():
     if not chapter or len(chapter)>44:raise ValueError('Cooperation heading too long')
     r=L.anchor();L.paint(r,L.shape('rect',0,0,595.28,595.28,'EF3D50',-20),
                          L.shape('oval',419,278.15,36.78,36.78,'FFFFFF',4))
-    L.badge(r,'۲۵',538.85)
+    L.badge(r,'۲۴',538.85)
     L.txt(r,chapter,120,255,290,105,28,'FFFFFF',True,'right',5)
 
 
 def cooperation_content():
     if len(L.src.paragraphs[48].text)>350 or len(L.src.paragraphs[49].text)>35 or len(L.src.paragraphs[50].text)>300:
         raise ValueError('Cooperation section exceeds layout limit')
-    r=L.anchor();L.badge(r,'۲۶',31.03)
+    r=L.anchor();L.badge(r,'۲۵',31.03)
     L.paint(r,L.shape('roundrect',76,147,443,107,'FFFFFF',2,stroke=L.RED,extra='arcsize="100%"'),
             L.shape('rect',206,254,.65,123,L.RED,2),L.shape('roundrect',206,354,86,46,'FFFFFF',2,stroke=L.RED,extra='arcsize="50%"'),
             L.shape('rect',205,353,88,24,'FFFFFF',3),L.shape('rect',229,353,65,49,'FFFFFF',3),
@@ -106,7 +106,7 @@ def final_page():
 
 
 def build(output):
-    label_page(37,'۲۱');global_examples();label_page(45,'۲۳');P.description_page(46,'۲۴')
+    label_page(37,'۲۰');global_examples();label_page(45,'۲۲');P.description_page(46,'۲۳')
     cooperation_divider();cooperation_content();final_page()
     L.doc.core_properties.title='پروپوزال بانک پاسارگاد'
     L.doc.save(output)

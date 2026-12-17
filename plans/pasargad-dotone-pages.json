@@ -161,10 +161,6 @@
     },
     {
       "page": 24,
-      "role": "نمودار پنج‌لایه مطابق تعداد راه‌حل‌های متن"
-    },
-    {
-      "page": 25,
       "role": "پنج راه‌حل، نه شش مورد",
       "paragraphs": [
         27,
@@ -180,14 +176,14 @@
       ]
     },
     {
-      "page": 26,
+      "page": 25,
       "role": "جداکننده الگوهای جهانی",
       "paragraphs": [
         37
       ]
     },
     {
-      "page": 27,
+      "page": 26,
       "role": "سه تجربه جهانی، نه چهار مورد",
       "paragraphs": [
         38,
@@ -200,28 +196,28 @@
       ]
     },
     {
-      "page": 28,
+      "page": 27,
       "role": "جداکننده هارمونی پیشنهادی",
       "paragraphs": [
         45
       ]
     },
     {
-      "page": 29,
+      "page": 28,
       "role": "هارمونی پیشنهادی",
       "paragraphs": [
         46
       ]
     },
     {
-      "page": 30,
+      "page": 29,
       "role": "جداکننده مدل همکاری",
       "paragraphs": [
         47
       ]
     },
     {
-      "page": 31,
+      "page": 30,
       "role": "مدل همکاری و گام بعدی",
       "paragraphs": [
         48,
@@ -230,12 +226,12 @@
       ]
     },
     {
-      "page": 32,
+      "page": 31,
       "role": "پایان و هویت‌ها",
       "tables": [
         1
       ]
     }
   ],
-  "status": "All source text and both source table texts have been mapped; final pagination is 32 pages. First table content is an editable page-2 text box; second remains an editable table."
+  "status": "31 pages; centerfold pyramid removed pending a properly imposed, printable booklet spread."
 }

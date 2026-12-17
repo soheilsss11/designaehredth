@@ -136,6 +136,17 @@ with ZipFile(src) as original,ZipFile(dst,'w') as output:
                                 e=rp.find(q(W,tag))
                                 if e is None:e=etree.SubElement(rp,q(W,tag))
                                 e.set(q(W,'val'),val)
+                # About Aroun is regular, not inherited bold; use the same
+                # installed Yekan Bakh family as the reference, with explicit
+                # regular complex-script formatting for Word as well.
+                for ident in ('t1689','t1690','t1691','t1692'):
+                    for run in tree.xpath(f'//*[@id="{ident}"]//w:r',namespaces=NS):
+                        rp=run.find(q(W,'rPr'))
+                        if rp is None:rp=etree.Element(q(W,'rPr'));run.insert(0,rp)
+                        for tag,val in (('b','0'),('bCs','0'),('sz','25' if ident=='t1689' else '16'),('szCs','25' if ident=='t1689' else '16')):
+                            e=rp.find(q(W,tag))
+                            if e is None:e=etree.SubElement(rp,q(W,tag))
+                            e.set(q(W,'val'),val)
                 # Reference section rows use the Bold (700) face, not Regular.
                 for ident in ('t1710','t1711','t1712','t1713'):
                     for el in tree.xpath(f'//*[@id="{ident}"]//w:r',namespaces=NS):

@@ -1,4 +1,4 @@
-"""Build the complete, fixed-structure 32-page proposal from structured JSON.
+"""Build the complete, fixed-structure 31-page proposal from structured JSON.
 
 Example:
  python tools/proposal_from_text.py --input examples/proposal-text.json --logo assets/pasargad-mark.png --output out.docx
@@ -129,4 +129,4 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_remaining_26_32.py'),str(source_path),str(compact),str(complete)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(a.output)],check=True)
-print(f'Built the 32-page fixed-structure proposal: {a.output}. Render and verify before delivery.')
+print(f'Built the 31-page fixed-structure proposal: {a.output}. Render and verify before delivery.')

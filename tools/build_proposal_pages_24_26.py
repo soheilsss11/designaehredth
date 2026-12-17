@@ -7,6 +7,7 @@ Source paragraphs 23 and 24 are conclusions; paragraph 25 is the solution
 heading. The full numbered heading is scheduled for the following page.
 """
 import re
+import math
 import sys
 import build_pasargad_pages_10_11 as L
 
@@ -21,7 +22,9 @@ def conclusion_page(index, number, left_curve):
     # an editable rounded rectangle; no full-page image is used.
     L.paint(r,L.shape('roundrect',x,193.15,1014.16,200.44,'FFFFFF',2,stroke=L.RED,extra='arcsize="100%"'),
             L.shape('oval',dotx,184.28,17.73,17.73,L.RED,5))
-    L.txt(r,index,173.73 if left_curve else 161.73,256.70 if left_curve else 248.17,262.8,125,8.5,'333333',False,'both',20)
+    lines=max(1,math.ceil((len(L.src.paragraphs[index].text)+15)/70))
+    top=293.37-(13.2+(lines-1)*17.15)/2
+    L.txt(r,index,218.65 if left_curve else 120.45,top,262.8,max(40,13.2+(lines-1)*17.15),8.5,'333333',False,'both',20)
 
 
 def solution_divider(index, number="۲۱"):

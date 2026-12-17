@@ -4,6 +4,7 @@ No placeholder axis pages. Source paragraphs 21–36 match the sample input.
 Usage: python tools/build_proposal_compact_18_25.py SOURCE BASE_17 OUT
 """
 import re
+import math
 import sys
 import build_pasargad_pages_10_11 as L
 import build_proposal_pages_12_14 as axes
@@ -30,7 +31,7 @@ def update_contents():
     if len(matches)!=1: raise ValueError('contents badge missing')
     p=matches[0]
     while p.tag!='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p':p=p.getparent()
-    for old,new in [('۲۱','۱۷'),('۲۹','۲۵')]:
+    for old,new in [('۲۱','۱۷'),('۲۹','۲۴')]:
         candidates=[s for s in p.xpath('.//*[local-name()="shape" or local-name()="oval"]')
                     if ''.join(s.xpath('.//*[local-name()="t"]/text()'))==old]
         if len(candidates)!=1:raise ValueError('cannot uniquely locate contents number '+old)
@@ -53,7 +54,9 @@ def solution_intro():
     # The reference divider does not show the number, so preserve the exact
     # original numbered heading here, as for the situation chapter.
     L.txt(r,25,160,87,335,34,12.5,L.RED,True,'right')
-    L.txt(r,26,174.7,280,253.4,75,8.5,'333333',False,'both')
+    lines=max(1,math.ceil(len(L.src.paragraphs[26].text)/65))
+    top=293.37-(13.2+(lines-1)*17.15)/2
+    L.txt(r,26,170.95,top,253.4,max(40,13.2+(lines-1)*17.15),8.5,'333333',False,'both')
 
 
 def diagram():
@@ -71,7 +74,7 @@ def diagram():
 
 
 def solution_list():
-    r=L.anchor();L.badge(r,'۲۰',31.03)
+    r=L.anchor();L.badge(r,'۱۹',538.85)
     for i in range(5):
         title=27+2*i;desc=title+1
         if len(L.src.paragraphs[title].text)>55 or len(L.src.paragraphs[desc].text)>210:
@@ -86,8 +89,8 @@ def build(output):
     update_contents()
     axes.title_page(21,'د','۱۳',361.8);axes.description_page(22,'۱۴')
     summaries.conclusion_page(23,'۱۵',False);summaries.conclusion_page(24,'۱۶',True);summaries.solution_divider(25,'۱۷')
-    solution_intro();diagram();solution_list()
-    L.doc.core_properties.title='پیشنهاد پاسارگاد — صفحات ۱ تا ۲۵'
+    solution_intro();solution_list()
+    L.doc.core_properties.title='پیشنهاد پاسارگاد — صفحات ۱ تا ۲۴'
     L.doc.save(output)
 
 if __name__=='__main__':

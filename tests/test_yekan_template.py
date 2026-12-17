@@ -51,7 +51,7 @@ class YekanTemplateTest(unittest.TestCase):
                 root=etree.fromstring(z.read('word/document.xml'))
                 self.assertEqual(len(root.xpath('//w:footnoteReference',namespaces=NS)),1)
                 self.assertIn('word/footnotes.xml',z.namelist())
-                self.assertEqual(len(root.xpath("//w:body/w:p[w:pPr/w:pageBreakBefore[not(@w:val) or @w:val='1']]",namespaces=NS)),31)
+                self.assertEqual(len(root.xpath("//w:body/w:p[w:pPr/w:pageBreakBefore[not(@w:val) or @w:val='1']]",namespaces=NS)),30)
     def test_rendered_number_centers(self):
         try:
             import pymupdf
