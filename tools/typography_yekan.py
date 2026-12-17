@@ -119,10 +119,10 @@ with ZipFile(src) as original,ZipFile(dst,'w') as output:
                     for el in parent.xpath('./w:pict/v:shape[v:textbox]',namespaces=NS):
                         text=''.join(el.xpath('.//w:t/text()',namespaces=NS));st2=el.get('style','')
                         xx=re.search(r'margin-left:([\d.]+)pt',st2);yy=re.search(r'margin-top:([\d.]+)pt',st2)
-                        if xx and yy and re.fullmatch(r'[۰-۹0-9]+',text) and abs(float(xx.group(1))-(x-4))<.2 and abs(float(yy.group(1))-y)<8:candidates.append(el)
+                        if xx and yy and re.fullmatch(r'[۰-۹0-9]+',text) and abs(float(xx.group(1))-(x-4))<.5 and abs(float(yy.group(1))-y)<8:candidates.append(el)
                     if len(candidates)!=1:raise ValueError(f'Cannot locate unique contents badge text {ident}')
                     el=candidates[0];css=el.get('style','')
-                    for key,value in (('margin-left',f'{x-4:.3f}pt'),('margin-top',f'{y+(h-10.5)/2:.3f}pt'),('width',f'{w+8:.3f}pt'),('height','10.50pt')):
+                    for key,value in (('margin-left',f'{x-3.8:.3f}pt'),('margin-top',f'{y+(h-10.5)/2+(-.5 if ident=="numbered1702" else 0):.3f}pt'),('width',f'{w+8:.3f}pt'),('height','10.50pt')):
                         css=set_style(css,key,value)
                     el.set('style',set_style(css,'v-text-anchor','middle'))
                     box=el.find(q(V,'textbox'));box.set('inset','0,0,0,0')
@@ -143,10 +143,41 @@ with ZipFile(src) as original,ZipFile(dst,'w') as output:
                     for run in tree.xpath(f'//*[@id="{ident}"]//w:r',namespaces=NS):
                         rp=run.find(q(W,'rPr'))
                         if rp is None:rp=etree.Element(q(W,'rPr'));run.insert(0,rp)
-                        for tag,val in (('b','0'),('bCs','0'),('sz','25' if ident=='t1689' else '16'),('szCs','25' if ident=='t1689' else '16')):
+                        for tag,val in (('b','0'),('bCs','0'),('sz','28' if ident=='t1689' else '17'),('szCs','28' if ident=='t1689' else '17')):
                             e=rp.find(q(W,tag))
                             if e is None:e=etree.SubElement(rp,q(W,tag))
                             e.set(q(W,'val'),val)
+                # Metadata and column labels are regular, explicitly disabling
+                # inherited bold; keep their font family and enlarge page 2.
+                for ident in ('t1671','t1708','t1709'):
+                    for run in tree.xpath(f'//*[@id="{ident}"]//w:r',namespaces=NS):
+                        rp=run.find(q(W,'rPr'))
+                        if rp is None:rp=etree.Element(q(W,'rPr'));run.insert(0,rp)
+                        attrs=[('b','0'),('bCs','0')]
+                        if ident=='t1671':attrs += [('sz','20'),('szCs','20')]
+                        for tag,val in attrs:
+                            e=rp.find(q(W,tag))
+                            if e is None:e=etree.SubElement(rp,q(W,tag))
+                            e.set(q(W,'val'),val)
+                # Existing literal 1 points to the original visible note; split
+                # it into its own superscript run, retaining text and spacing.
+                for t in tree.xpath('//*[@id="t1690"]//w:t[contains(text(),"تمام خدمت1")]',namespaces=NS):
+                    value=t.text;left,right=value.split('تمام خدمت1',1)
+                    t.text=left+'تمام خدمت'
+                    run=t.getparent();superrun=deepcopy(run)
+                    for child in list(superrun):
+                        if child.tag!=q(W,'rPr'):superrun.remove(child)
+                    rp=superrun.find(q(W,'rPr'))
+                    if rp is None:rp=etree.Element(q(W,'rPr'));superrun.insert(0,rp)
+                    va=rp.find(q(W,'vertAlign'))
+                    if va is None:va=etree.SubElement(rp,q(W,'vertAlign'))
+                    va.set(q(W,'val'),'superscript')
+                    st=etree.SubElement(superrun,q(W,'t'));st.text='1'
+                    after=deepcopy(run)
+                    for child in list(after):
+                        if child.tag!=q(W,'rPr'):after.remove(child)
+                    at=etree.SubElement(after,q(W,'t'));at.text=right;at.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+                    parent=run.getparent();i=parent.index(run);parent.insert(i+1,superrun);parent.insert(i+2,after)
                 # Reference section rows use the Bold (700) face, not Regular.
                 for ident in ('t1710','t1711','t1712','t1713'):
                     for el in tree.xpath(f'//*[@id="{ident}"]//w:r',namespaces=NS):

@@ -29,7 +29,7 @@ def title_page(index,letter,number,band_x):
     marker_x={'الف':337.4,'ب':355.2,'ج':360.8,'د':360.8}.get(letter,band_x+10)
     marker_y={'الف':196.2,'ب':187.8,'ج':204.0,'د':194.2}.get(letter,190)
     L.txt(r,marker,marker_x,marker_y,110,52 if letter=='ج' else 86,34 if letter=='ج' else 55.5,'FFFFFF',True,'center',5)
-    L.txt(r,title,115,274,321,67,22,'606161',True,'right',5)
+    L.txt(r,title,15 if letter=='ج' else 115,274,565 if letter=='ج' else 321,67,22,'606161',True,'right',5)
 
 def curve_description(r):
     # Three quarter-circles and straight lines approximate the reference's
