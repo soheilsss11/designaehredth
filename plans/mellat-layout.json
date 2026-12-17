@@ -1,0 +1,17 @@
+{
+  "axes": [15, 17, 19, 21, 23, 25],
+  "conclusions": [27, 28],
+  "solution_heading": 29,
+  "solution_intro": 30,
+  "solutions": [31, 33, 35, 37, 39, 41, 43],
+  "examples_heading": 45,
+  "examples_intro": 46,
+  "examples": [47, 49, 51],
+  "harmony_heading": 53,
+  "harmony_description": 54,
+  "cooperation_heading": 55,
+  "cooperation_description": 56,
+  "next_step_heading": 57,
+  "next_step_description": 58,
+  "opening_style": "questions"
+}
