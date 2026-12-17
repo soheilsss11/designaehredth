@@ -1,0 +1,19 @@
+{
+  "opening_style": "themes-extra",
+  "situation_heading": 13,
+  "axes": [16, 18, 20, 22],
+  "conclusions": [24, 25],
+  "solution_heading": 26,
+  "solution_intro": 27,
+  "solutions": [28, 33, 38, 43],
+  "solution_details": [[30, 31, 32], [35, 36, 37], [40, 41, 42], [45, 46, 47]],
+  "examples_heading": 48,
+  "examples_intro": 49,
+  "examples": [50, 52, 54],
+  "harmony_heading": 56,
+  "harmony_description": 57,
+  "cooperation_heading": 58,
+  "cooperation_description": 59,
+  "next_step_heading": 60,
+  "next_step_description": 61
+}

@@ -32,3 +32,14 @@ class VariableMapTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Axis'): validate(self.doc,self.map)
 
 if __name__=='__main__':unittest.main()
+
+class DetailedVariableTest(unittest.TestCase):
+    def test_nested_detail_map_and_coverage(self):
+        plan=json.loads((ROOT/'plans/parsarian-layout.json').read_text(encoding='utf-8'))
+        doc=Document()
+        for i in range(62): doc.add_paragraph('paragraph '+str(i))
+        for i,letter in zip(plan['axes'],['الف','ب','ج','د']): doc.paragraphs[i].text=letter+'. title'
+        doc.add_table(rows=1,cols=1); doc.add_table(rows=1,cols=1)
+        validate(doc,plan)
+        plan['solution_details'][0].pop()
+        with self.assertRaisesRegex(ValueError,'Unmapped'): validate(doc,plan)

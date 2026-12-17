@@ -27,10 +27,17 @@ DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
 def num(n): return str(n).translate(DIGITS)
 
 def validate(source, m):
-    used = list(range(15))
+    situation_index=m.get('situation_heading', 12)
+    expected={'questions':12,'themes-extra':13}.get(m.get('opening_style'))
+    if expected is None or situation_index != expected: raise ValueError('Opening style and situation index do not match supported layout')
+    used = list(range(situation_index+3))
     for key in ('axes', 'solutions', 'examples'):
         if not isinstance(m.get(key), list) or not m[key]: raise ValueError(f'{key}: nonempty list required')
         for i in m[key]: used.extend((i, i+1))
+    details=m.get('solution_details', [])
+    if details:
+        if len(details)!=len(m['solutions']) or any(not isinstance(group,list) or not group for group in details): raise ValueError('Solution details must match solution count')
+        for group in details: used.extend(group)
     for key in ('conclusions',):
         if len(m.get(key, [])) != 2: raise ValueError('Exactly two conclusion paragraphs required')
         used.extend(m[key])
@@ -46,11 +53,11 @@ def validate(source, m):
     if len(m['axes']) > len(letters): raise ValueError('Too many axes for current layout')
     for i, letter in zip(m['axes'],letters):
         if not re.match(r'^\s*'+letter+r'\.\s*\S', source.paragraphs[i].text): raise ValueError(f'Axis {i} must begin with {letter}.')
-    if m.get('opening_style') not in ('questions',): raise ValueError('Unsupported opening style; manual adaptation required')
+    if m.get('opening_style') not in ('questions','themes-extra'): raise ValueError('Unsupported opening style; manual adaptation required')
     return letters
 
 def contents(m, solution_number, cooperation_number):
-    for ident,index in [('t1710',3),('t1711',12),('t1712',m['solution_heading']),('t1713',m['cooperation_heading'])]:
+    for ident,index in [('t1710',3),('t1711',m.get('situation_heading',12)),('t1712',m['solution_heading']),('t1713',m['cooperation_heading'])]:
         text = re.sub(r'^\s*[۰-۹0-9]+\.\s*','', L.src.paragraphs[index].text).split(':',1)[0].strip()
         if not text or len(text)>40: raise ValueError(f'Contents title {index} too long')
         shape=L.body.xpath(f'.//*[@id="{ident}"]')[0]
@@ -80,6 +87,21 @@ def solution_pages(m,n):
             L.paint(r,L.shape('roundrect',73.1,y+18,346.1,88,'FFFFFF',2,stroke=L.RED,extra='arcsize="35%"'), L.shape('rect',419.2,y+62,176,.65,L.RED,2))
             L.txt(r,idx,95,y,320,24,9.5,L.RED,True,'right')
             L.txt(r,idx+1,91,y+29,313,67,8.5,'333333',False,'both')
+        n+=1
+    return n
+
+def detailed_solution_pages(m,n):
+    for idx,details in zip(m['solutions'],m['solution_details']):
+        if len(details)>4 or len(L.src.paragraphs[idx].text)>70 or len(L.src.paragraphs[idx+1].text)>250:
+            raise ValueError('Detailed solution exceeds current layout')
+        r=L.anchor();L.badge(r,num(n),538.85 if n%2 else 31.03)
+        L.txt(r,idx,85,80,425,38,12.5,L.RED,True,'right')
+        L.txt(r,idx+1,90,130,415,76,8.5,'333333',False,'both')
+        for row,detail in enumerate(details):
+            if len(L.src.paragraphs[detail].text)>150:raise ValueError(f'Detail {detail} too long')
+            y=225+row*76
+            L.paint(r,L.shape('roundrect',79.4,y,424,60,'FFFFFF',3,stroke=L.RED,extra='arcsize="50%"'))
+            L.txt(r,detail,100,y+10,381,40,8.5,'333333',False,'both')
         n+=1
     return n
 
@@ -121,15 +143,15 @@ def build(source_path,logo_path,map_path,output):
     with tempfile.TemporaryDirectory(prefix='proposal-variable-') as d:
         tmp=Path(d); base=tmp/'base.docx';first=tmp/'first.docx';stage=tmp/'stage.docx';complete=tmp/'complete.docx'
         populate_cover(Document(ROOT/'pasargad-pages-1-6.docx'),source,logo_path).save(base)
-        subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(first),str(base),'--questions'],check=True)
-        L.setup(source_path,first);L.build(stage);L.setup(source_path,stage)
+        subprocess.run([sys.executable,str(ROOT/'tools/build_pasargad_pages_7_9.py'),str(source_path),str(first),str(base),'--'+m['opening_style']],check=True)
+        L.setup(source_path,first);L.build(stage,m.get('situation_heading',12));L.setup(source_path,stage)
         n=7
         for idx,letter in zip(m['axes'],letters):
             axes.title_page(idx,letter,num(n),321.7 if letter=='الف' else 361.8);n+=1
             axes.description_page(idx+1,num(n));n+=1
         for j,idx in enumerate(m['conclusions']):summaries.conclusion_page(idx,num(n),bool(j));n+=1
         solution_number=n;summaries.solution_divider(m['solution_heading'],num(n));n+=1
-        solution_intro(m,n);n+=1;n=solution_pages(m,n)
+        solution_intro(m,n);n+=1;n=(detailed_solution_pages(m,n) if m.get('solution_details') else solution_pages(m,n))
         ending.label_page(m['examples_heading'],num(n));n+=1;n=examples_pages(m,n)
         ending.label_page(m['harmony_heading'],num(n));n+=1;axes.description_page(m['harmony_description'],num(n));n+=1
         contents(m,solution_number,n);cooperation(m,n)

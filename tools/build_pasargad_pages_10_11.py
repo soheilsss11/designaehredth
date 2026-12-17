@@ -55,10 +55,10 @@ def badge(r,value,x,color=RED,fg='FFFFFF'):
     paint(r,shape('oval',x,546.52,27,27,color,10))
     txt(r,value,x,549,27,20,9.5,fg,False,'center',11)
 
-def build(output):
+def build(output, situation_index=12):
     # Page 10: short chapter label as in the reference; original full heading is
     # reproduced, editable, as page 11's title.
-    chapter=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',src.paragraphs[12].text).split(':',1)[0].strip()
+    chapter=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',src.paragraphs[situation_index].text).split(':',1)[0].strip()
     if not chapter or len(chapter)>24:raise ValueError('Chapter label too long for its reference position; manual layout required')
     r=anchor();paint(r,shape('rect',0,0,595.28,595.28,'EF3D50',-20),shape('oval',394.8,278.1,36.8,36.8,'FFFFFF',4))
     txt(r,chapter,115,262,270,65,24,'FFFFFF',True,'right',5)
@@ -66,12 +66,12 @@ def build(output):
     r=anchor();badge(r,'۶',31.03)
     paint(r,shape('oval',503,98,17.7,17.7,RED,5),shape('roundrect',132.8,165.9,325.9,152.6,'FFFFFF',2,stroke=RED,extra='arcsize="25%"'),
           shape('oval',124,309,17.7,17.7,RED,5))
-    txt(r,12,160,87,335,34,10,RED,True,'right')
+    txt(r,situation_index,160,87,335,34,10,RED,True,'right')
     for points in [(194,177,254,210),(254,210,254,311),(254,311,194,279),(194,279,194,177),
                    (328,177,270,210),(270,210,270,311),(270,311,328,279),(328,279,328,177)]:paint(r,line(*points))
     paint(r,shape('oval',242,239,5,5,'FFFFFF',4,stroke=RED),shape('oval',276,239,5,5,'FFFFFF',4,stroke=RED))
-    txt(r,13,74,342,446,100,8.5,'333333',False,'both')
-    txt(r,14,74,445,446,65,8.5,'333333',False,'both')
+    txt(r,situation_index+1,74,342,446,100,8.5,'333333',False,'both')
+    txt(r,situation_index+2,74,445,446,65,8.5,'333333',False,'both')
     doc.core_properties.title='صفحات ۱ تا ۱۱ پیشنهاد بانک پاسارگاد';doc.save(output)
 
 if __name__ == '__main__':

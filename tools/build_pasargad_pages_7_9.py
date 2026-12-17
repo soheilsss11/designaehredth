@@ -20,7 +20,7 @@ source=Document(sys.argv[1]);doc=Document(sys.argv[3] if len(sys.argv)>3 else ro
 body=doc.element.body
 # Reserve vertical space for the real footnote rather than clipping it at the page edge.
 doc.sections[0].bottom_margin=Pt(55)
-if '--questions' in sys.argv:
+if '--questions' in sys.argv or '--themes-extra' in sys.argv:
     # Footnotes need real page margins; paragraph indentation below is adjusted
     # so the approved page-seven body keeps its original physical position.
     doc.sections[0].left_margin=Pt(60);doc.sections[0].right_margin=Pt(60)
@@ -112,7 +112,7 @@ def header(run,title):
 
 def attach_text(index,top,after=0):
     e=deepcopy(source.paragraphs[index]._p);body.insert(len(body)-1,e);p=Paragraph(e,doc)
-    format_p(p,8.5);p.paragraph_format.left_indent=Pt(24.5 if '--questions' in sys.argv else 84.5);p.paragraph_format.right_indent=Pt(34.3 if '--questions' in sys.argv else 94.3)
+    format_p(p,8.5);p.paragraph_format.left_indent=Pt(24.5 if ('--questions' in sys.argv or '--themes-extra' in sys.argv) else 84.5);p.paragraph_format.right_indent=Pt(34.3 if ('--questions' in sys.argv or '--themes-extra' in sys.argv) else 94.3)
     p.paragraph_format.space_before=Pt(top);p.paragraph_format.space_after=Pt(after)
     return p
 
@@ -141,7 +141,18 @@ textbox(r,7,63,260,255,125,8.5,'333333','both',False)
 
 # When source items are full questions rather than labelled themes, keep each
 # question intact and avoid inventing pill labels from the whole paragraph.
-if '--questions' in sys.argv:
+if '--themes-extra' in sys.argv:
+    r=anchor();number(r,4);header(r,'راه‌حل آرون')
+    textbox(r,8,100,122,395,98,8.5,'333333','both',False)
+    for i,idx in enumerate((9,10,11)):
+        y=248.6+i*65
+        paint(r,shape('roundrect',79.4,y,424,51,'FFFFFF',3,outline=RED,extra='arcsize="50%"'),
+              shape('roundrect',365,y-12,124,25,RED,5,extra='arcsize="50%"'))
+        textbox(r,re.split(r'[:：]',source.paragraphs[idx].text,maxsplit=1)[0],370,y-10,114,20,7.5,'FFFFFF','center',True,6)
+        textbox(r,idx,100,y+18,381,27,8,'333333','center',False)
+    paint(r,shape('roundrect',79.4,458,424,45,RED,3,extra='arcsize="50%"'))
+    textbox(r,12,100,465,381,32,8.5,'FFFFFF','center',False)
+elif '--questions' in sys.argv:
     r=anchor();number(r,4);header(r,source.paragraphs[3].text)
     for i,idx in enumerate((8,9,10)):
         y=144+i*99
