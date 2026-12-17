@@ -6,16 +6,14 @@ Example:
 Fixed structure only; other source layouts and counts need adaptation. See TEMPLATE-fa.md.
 """
 import argparse
-import io
 import json
 import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from PIL import Image
 from docx import Document
-from docx.oxml.ns import qn
+from proposal_cover import apply_cover
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
@@ -57,37 +55,8 @@ extra_axes=[k for k in d if re.fullmatch(r'axis_[a-z]+_(?:title|description)',k)
 if extra_axes:raise SystemExit('This version supports exactly four axes; unsupported fields: '+', '.join(sorted(extra_axes)))
 extras=[k for k in d if re.fullmatch(r'example_\d+(?:_lesson)?',k) and k not in keys]
 if extras:raise SystemExit('This version supports exactly three examples; unsupported fields: '+', '.join(sorted(extras)))
-if a.logo.suffix.lower() != '.png':raise SystemExit('logo must be a transparent PNG')
-image=Image.open(a.logo).convert('RGBA')
-if image.getchannel('A').getextrema()[0] != 0:raise SystemExit('logo needs transparency; opaque background is not accepted')
-bbox=image.getchannel('A').getbbox()
-if not bbox:raise SystemExit('logo contains no visible pixels')
-image=image.crop(bbox);buf=io.BytesIO();image.save(buf,format='PNG');buf.seek(0)
 base=Document(ROOT/'pasargad-pages-1-6.docx')
-body=base.element.body
-
-def shape(ident):
-    found=body.xpath(f'.//*[@id="{ident}"]')
-    if len(found)!=1:raise SystemExit(f'missing template shape {ident}')
-    return found[0]
-def put(ident,value):
-    ts=shape(ident).xpath('.//*[local-name()="t"]')
-    if not ts:raise SystemExit(f'template shape {ident} has no text')
-    ts[0].text=value
-    for t in ts[1:]:t.text=''
-put('t7',d['cover_title']);put('t8',d['cover_subtitle']);put('t1671',d['metadata'])
-logo=shape('pasargadLogo');rid,_=base.part.get_or_add_image(buf)
-logo.xpath('./*[local-name()="imagedata"]')[0].set(qn('r:id'),rid)
-# Fit proportionally in the approved logo area and center it on the same point.
-w=min(154.55,176.63*image.width/image.height);h=w*image.height/image.width
-x=297.275-w/2;y=248.075-h/2
-style=logo.get('style')
-for key,val in [('margin-left',x),('margin-top',y),('width',w),('height',h)]:
-    style=re.sub(r'(?:^|;)'+key+r':[^;]+','',style).strip(';')+f';{key}:{val:.3f}pt'
-logo.set('style',style)
-used={e.get(qn('r:id')) for e in body.xpath('.//*[local-name()="imagedata"]')}
-for rid,rel in list(base.part.rels.items()):
-    if rel.reltype.endswith('/image') and rid not in used:base.part.drop_rel(rid)
+apply_cover(base, [d['cover_title'], d['cover_subtitle'], d['metadata']], a.logo)
 
 with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     tmp=Path(tmp); base_path=tmp/'base.docx';source_path=tmp/'source.docx';draft=tmp/'draft.docx'
