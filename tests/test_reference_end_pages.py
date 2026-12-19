@@ -23,6 +23,27 @@ class ReferenceEndingTest(unittest.TestCase):
                     self.assertIn(text, content)
                 self.assertGreaterEqual(len(tree.xpath('//v:imagedata', namespaces=ns)), 6)
                 self.assertGreaterEqual(len(tree.xpath('//v:oval', namespaces=ns)), 4)
+                boxes = tree.xpath('//v:shape[.//w:t[text()="ما انتخاب نهایی شما هستیم" or text()="we are your final choice"]]', namespaces=ns)
+                self.assertEqual(len(boxes), 2)
+                for box in boxes:
+                    self.assertIn('margin-left:150pt', box.get('style'))
+                    self.assertIn('width:295pt', box.get('style'))
+
+    def test_customer_logo_and_original_table_survive_replacement(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from build_pasargad_reference_end_pages import replace_closing
+        from docx import Document
+        doc=Document(ROOT / 'pasargad-proposal-lines-ending-corrected.docx')
+        expected=doc.tables[0].cell(0,0).text
+        replace_closing(doc, ROOT / 'assets/mellat-mark.png')
+        self.assertEqual(doc.tables[0].cell(0,0).text, expected)
+        self.assertIn('we are your final choice', ''.join(doc.element.body.xpath('.//w:t/text()')))
+        import io
+        from PIL import Image
+        pics=doc.element.body.xpath('./w:p')[-3].xpath('.//*[local-name()="imagedata"]')
+        bank=doc.part.related_parts[pics[-1].get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')]
+        with Image.open(io.BytesIO(bank.blob)) as logo:
+            self.assertGreater(logo.width, 100)  # embedded supplied logo, not a page screenshot
 
 
 if __name__ == '__main__':

@@ -20,6 +20,7 @@ import build_proposal_pages_12_14 as axes
 import build_proposal_pages_24_26 as summaries
 import build_proposal_compact_18_25 as compact
 import build_proposal_remaining_26_32 as ending
+from build_pasargad_reference_end_pages import replace_closing
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
@@ -156,7 +157,9 @@ def build(source_path,logo_path,map_path,output):
         ending.label_page(m['harmony_heading'],num(n));n+=1;axes.description_page(m['harmony_description'],num(n));n+=1
         contents(m,solution_number,n);cooperation(m,n)
         L.doc.core_properties.title=source.paragraphs[0].text;L.doc.save(complete)
-        subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(output)],check=True)
+        typeset=tmp/'typeset.docx'
+        subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(typeset)],check=True)
+        result=Document(typeset);replace_closing(result,logo_path);result.save(output)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source');p.add_argument('logo');p.add_argument('map');p.add_argument('output');a=p.parse_args()

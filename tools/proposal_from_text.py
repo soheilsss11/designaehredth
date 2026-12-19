@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from docx import Document
 from proposal_cover import apply_cover
+from build_pasargad_reference_end_pages import replace_closing
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
@@ -97,5 +98,7 @@ with tempfile.TemporaryDirectory(prefix='proposal-') as tmp:
     complete=tmp/'complete.docx'
     subprocess.run([sys.executable,str(ROOT/'tools/build_proposal_remaining_26_32.py'),str(source_path),str(compact),str(complete)],check=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(a.output)],check=True)
-print(f'Built the 31-page fixed-structure proposal: {a.output}. Render and verify before delivery.')
+    typeset=tmp/'typeset.docx'
+    subprocess.run([sys.executable,str(ROOT/'tools/typography_yekan.py'),str(complete),str(typeset)],check=True)
+    result=Document(typeset);replace_closing(result,a.logo);result.save(a.output)
+print(f'Built the fixed-structure proposal with reference ending: {a.output}. Render and verify before delivery.')
