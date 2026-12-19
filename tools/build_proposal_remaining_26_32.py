@@ -6,7 +6,8 @@ shown, and text-free reference ending pages are intentionally omitted.
 """
 import re,sys
 from copy import deepcopy
-from docx.oxml import OxmlElement
+from docx.oxml import OxmlElement, parse_xml
+from pathlib import Path
 from docx.oxml.ns import qn
 from docx.shared import Pt,RGBColor
 import build_pasargad_pages_10_11 as L
@@ -28,9 +29,9 @@ def global_examples():
     r=L.anchor();L.badge(r,'۲۱',31.03)
     # A top curve and three separate editable outlined cards adapted to the
     # three examples in the source (rather than four in the reference).
-    L.paint(r,L.shape('roundrect',216.65,55,239.5,100,'FFFFFF',2,stroke=L.RED,extra='arcsize="35%"'),
-            L.shape('rect',215,104,242,54,'FFFFFF',3),
-            L.shape('oval',207.8,102,17.7,17.7,L.RED,5))
+    L.paint(r,L.shape('roundrect',216.65,55,239.5,55,'FFFFFF',2,stroke=L.RED,extra='arcsize="35%"'),
+            L.shape('rect',215,102,242,26,'FFFFFF',3),
+            L.shape('oval',207.8,98,17.7,17.7,L.RED,5))
     L.txt(r,38,74,125,415,38,8.5,'333333',False,'both')
     for i in range(3):
         case=39+i*2;lesson=case+1
@@ -70,11 +71,16 @@ def final_page():
     if len(L.src.tables)!=2 or len(L.src.tables[1].rows)!=1 or len(L.src.tables[1].columns)!=1:
         raise ValueError('Expected one-cell closing table; manual adaptation required')
     r=L.anchor();L.paint(r,L.shape('rect',0,0,595.28,595.28,'5C5D5E',-20))
-    # Deep-copy the real editable table, not a screenshot and not fabricated
-    # contact text. It is laid out in the lower section of the dark end page.
+    # Retain the source contact table and introduce the existing agency mark,
+    # independently selectable, as on the reference's dark closing page.
+    mark=Path(__file__).resolve().parents[1]/'assets/aroun-round-mark.png'
+    with mark.open('rb') as f:
+        rid,_=L.doc.part.get_or_add_image(f)
+    r._r.append(parse_xml(f'''<w:pict {L.NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><v:rect style="{L.css(270,241,55,55,5)}" fillcolor="#5C5D5E" stroked="f"><v:imagedata r:id="{rid}"/></v:rect></w:pict>'''))
+    # Deep-copy the real editable table, not a screenshot or fabricated text.
     p=r._r.getparent();ppr=p.get_or_add_pPr();spacing=ppr.find(qn('w:spacing'))
     if spacing is None:spacing=OxmlElement('w:spacing');ppr.append(spacing)
-    spacing.set(qn('w:after'),'6400')  # 320pt down from the page origin
+    spacing.set(qn('w:after'),'9600')  # contact information near the lower edge
     table=deepcopy(L.src.tables[1]._tbl)
     tblpr=table.find(qn('w:tblPr'))
     jc=tblpr.find(qn('w:jc'))

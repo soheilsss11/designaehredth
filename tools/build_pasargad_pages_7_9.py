@@ -121,7 +121,9 @@ def attach_text(index,top,after=0):
 r=anchor();number(r,2);header(r,source.paragraphs[3].text)
 paint(r,shape('roundrect',142.3,98.4,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',160,97.5,20,40,'FFFFFF',3),shape('rect',141,116,40,20,'FFFFFF',3),
-      shape('rect',142.3,116,0.65,138,RED,4),shape('rect',160,98.4,158,.65,RED,4),
+      # Stop the decorative rule above the body, and before the heading's
+      # left edge. Longer source headings must not be crossed by the rule.
+      shape('rect',142.3,116,0.65,105,RED,4),shape('rect',160,98.4,90,.65,RED,4),
       shape('roundrect',420,447,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',419,446,38,20,'FFFFFF',3),shape('rect',419,446,20,38,'FFFFFF',3),
       shape('rect',0,482.5,438,.65,RED,4),shape('rect',455.4,366,.65,99,RED,4))
