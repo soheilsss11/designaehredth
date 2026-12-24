@@ -31,6 +31,10 @@ def validate(source, m):
     situation_index=m.get('situation_heading', 12)
     expected={'questions':12,'themes-extra':13}.get(m.get('opening_style'))
     if expected is None or situation_index != expected: raise ValueError('Opening style and situation index do not match supported layout')
+    unsupported_notes=[i for i,p in enumerate(source.paragraphs)
+                       if p._p.xpath('.//w:footnoteReference') and i not in (4,5,situation_index+1)]
+    if unsupported_notes:
+        raise ValueError(f'Footnotes in unsupported floating paragraphs {unsupported_notes}; manual pagination required')
     used = list(range(situation_index+3))
     for key in ('axes', 'solutions', 'examples'):
         if not isinstance(m.get(key), list) or not m[key]: raise ValueError(f'{key}: nonempty list required')
@@ -106,6 +110,26 @@ def detailed_solution_pages(m,n):
         n+=1
     return n
 
+def example_line_count(value, width=395, size=8.5):
+    """Conservative shaped-word estimate for fixed-height editable cards."""
+    hb,font,upem=axes.measurement_font()
+    def shaped(text):
+        buf=hb.Buffer();buf.add_str(text);buf.guess_segment_properties();hb.shape(font,buf)
+        return sum(p.x_advance for p in buf.glyph_positions)*size/upem
+    limit=width*.88
+    lines=0
+    for paragraph in value.split('\n'):
+        line=''
+        for word in paragraph.split():
+            if shaped(word)>limit:
+                raise ValueError('Example has a word too wide for its card; manual layout required')
+            candidate=(line+' '+word).strip()
+            if line and shaped(candidate)>limit:
+                lines+=1;line=word
+            else:line=candidate
+        lines+=1
+    return lines
+
 def examples_pages(m,n):
     # The reference uses three stacked editable cards. Preserve complete
     # example/lesson paragraphs and paginate after three cards if needed.
@@ -114,7 +138,8 @@ def examples_pages(m,n):
         r=L.anchor();L.badge(r,num(n),31.03 if n%2==0 else 538.85)
         if start == 0: L.txt(r,m['examples_intro'],74,65,415,55,8.5,'333333',False,'both')
         for row,idx in enumerate(m['examples'][start:start+3]):
-            if len(L.src.paragraphs[idx].text)>260 or len(L.src.paragraphs[idx+1].text)>230:
+            case=L.src.paragraphs[idx].text;lesson=L.src.paragraphs[idx+1].text
+            if len(case)>320 or len(lesson)>230 or example_line_count(case)>4 or example_line_count(lesson)>3:
                 raise ValueError(f'Example at paragraph {idx} needs manual layout')
             y=119+row*139
             L.paint(r,L.shape('roundrect',60,y,425,134,'FFFFFF',4,stroke=L.RED,extra='arcsize="24%"'))
@@ -132,7 +157,12 @@ def cooperation(m,n):
     n+=1
     if len(L.src.paragraphs[m['cooperation_description']].text)>350 or len(L.src.paragraphs[m['next_step_description']].text)>300:raise ValueError('Cooperation too long')
     r=L.anchor();L.badge(r,num(n),31.03)
-    L.paint(r,L.shape('roundrect',76,147,443,107,'FFFFFF',2,stroke=L.RED,extra='arcsize="100%"'), L.shape('rect',206,254,.65,123,L.RED,2), L.shape('oval',452,391,17.7,17.7,L.RED,4))
+    L.paint(r,L.shape('roundrect',76,147,443,107,'FFFFFF',2,stroke=L.RED,extra='arcsize="100%"'),
+            L.shape('rect',206,254,.65,123,L.RED,2),
+            L.shape('roundrect',206,354,86,46,'FFFFFF',2,stroke=L.RED,extra='arcsize="50%"'),
+            L.shape('rect',205,353,88,24,'FFFFFF',3),L.shape('rect',229,353,65,49,'FFFFFF',3),
+            L.shape('rect',206,254,.65,123,L.RED,4),L.shape('rect',229,399,115,.65,L.RED,4),
+            L.shape('oval',452,391,17.7,17.7,L.RED,4))
     L.txt(r,m['cooperation_heading'],115,75,360,35,12.5,L.RED,True,'right')
     L.txt(r,m['cooperation_description'],118,170,357,80,8.5,'333333',False,'both')
     L.txt(r,m['next_step_heading'],340,384,105,35,12.5,L.RED,True,'right')

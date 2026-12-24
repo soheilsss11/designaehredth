@@ -1,0 +1,18 @@
+{
+  "opening_style": "questions",
+  "situation_heading": 12,
+  "axes": [15, 17, 19, 21, 23, 25, 27],
+  "conclusions": [29, 30],
+  "solution_heading": 31,
+  "solution_intro": 32,
+  "solutions": [33, 35, 37, 39, 41, 43, 45],
+  "examples_heading": 47,
+  "examples_intro": 48,
+  "examples": [49, 51, 53, 55, 57],
+  "harmony_heading": 59,
+  "harmony_description": 60,
+  "cooperation_heading": 61,
+  "cooperation_description": 62,
+  "next_step_heading": 63,
+  "next_step_description": 64
+}

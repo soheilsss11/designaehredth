@@ -108,7 +108,8 @@ def number(run,n,right=False):
 
 def header(run,title):
     paint(run,shape('oval',503.4,88.2,17.7,17.7,RED,5))
-    textbox(run,title,195,84,301,26,11,RED,'right',True)
+    # Long headings are allowed two lines without squeezing the source text.
+    textbox(run,title,195,84,301,42 if len(title)>45 else 26,10 if len(title)>45 else 11,RED,'right',True)
 
 def attach_text(index,top,after=0):
     e=deepcopy(source.paragraphs[index]._p);body.insert(len(body)-1,e);p=Paragraph(e,doc)
@@ -123,10 +124,12 @@ paint(r,shape('roundrect',142.3,98.4,36,36,'FFFFFF',2,outline=RED,extra='arcsize
       shape('rect',160,97.5,20,40,'FFFFFF',3),shape('rect',141,116,40,20,'FFFFFF',3),
       # Stop the decorative rule above the body, and before the heading's
       # left edge. Longer source headings must not be crossed by the rule.
-      shape('rect',142.3,116,0.65,105,RED,4),shape('rect',160,98.4,90,.65,RED,4),
+      shape('rect',142.3,116,0.65,105,RED,4),shape('rect',160,98.4,30 if len(source.paragraphs[3].text)>45 else 90,.65,RED,4),
       shape('roundrect',420,447,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',419,446,38,20,'FFFFFF',3),shape('rect',419,446,20,38,'FFFFFF',3),
-      shape('rect',0,482.5,438,.65,RED,4),shape('rect',455.4,366,.65,99,RED,4))
+      shape('rect',0,482.5,438,.65,RED,4),
+      shape('rect',455.4,390 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 366,.65,
+            75 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 99,RED,4))
 # The exact source heading is in the top line above (not duplicated in body).
 attach_text(4,245,8);attach_text(5,0,0)
 

@@ -59,6 +59,19 @@ class StudioTests(unittest.TestCase):
         r=self.client.post('/api/studio/analyze',data={'source':(io.BytesIO(b'bad'),'bad.docx')});self.assertEqual(r.status_code,400)
     def test_reference_is_not_a_promise_of_exact_conversion(self):
         r=self.client.get('/legacy');self.assertEqual(r.status_code,200);r.close()
+    def test_rightel_sample(self):
+        r=self.client.get('/api/studio/example/rightel')
+        self.assertEqual(r.status_code,200);self.assertEqual(len(r.json['axes']),7);self.assertEqual(len(r.json['examples']),5)
+    def test_build_real_rightel_if_source_available(self):
+        source_path=ROOT/'.cache/proposals/Aron-Rightel-پروپوزال.docx'
+        if not source_path.exists() or not (ROOT/'font/YekanBakh-Bold.ttf').exists():self.skipTest('source and licensed font not available')
+        source=source_path.read_bytes();logo=(ROOT/'assets/rightel-mark-white.png').read_bytes()
+        a=self.client.post('/api/studio/analyze',data={'source':(io.BytesIO(source),'source.docx')})
+        self.assertEqual(a.status_code,200)
+        plan=json.loads((ROOT/'plans/rightel-layout.json').read_text(encoding='utf-8'))
+        r=self.client.post('/api/studio/build/docx',data={'source':(io.BytesIO(source),'source.docx'),'sha256':a.json['sha256'],'plan':json.dumps(plan),'logo':(io.BytesIO(logo),'logo.png')})
+        self.assertEqual(r.status_code,200,r.get_data(as_text=True) if r.is_json else '')
+        self.assertTrue(r.data.startswith(b'PK'))
     def test_build_real_mellat_if_source_available(self):
         sources=list((ROOT/'.cache/proposals').glob('*B120*'))
         if not sources or not (ROOT/'font/YekanBakh-Bold.ttf').exists():self.skipTest('source and licensed font not available')

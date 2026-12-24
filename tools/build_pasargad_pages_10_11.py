@@ -55,6 +55,50 @@ def badge(r,value,x,color=RED,fg='FFFFFF'):
     paint(r,shape('oval',x,546.52,27,27,color,10))
     txt(r,value,x,549,27,20,9.5,fg,False,'center',11)
 
+def inline_note_paragraph(index, x, y, width):
+    """Place a source paragraph in the body, not a textbox, for real footnotes.
+
+    Footnote references inside floating text boxes can make Word-compatible
+    renderers lose pages or relocate the note. Preserve the original runs and
+    reference while letting the document engine place the note on this page.
+    """
+    if len(src.paragraphs[index].text)>360 or len(src.paragraphs[index+1].text)>260:
+        raise ValueError('Situation text is too long to fit alongside its footnote; manual pagination required')
+    # Reserve adequate room for the real note. Reject unusually long notes
+    # rather than letting a renderer overlap or lose following pages.
+    from lxml import etree
+    rel=next((r for r in src.part.rels.values() if r.reltype.endswith('/footnotes')),None)
+    if rel is None:raise ValueError('Footnote reference has no footnote part')
+    notes=etree.fromstring(rel.target_part.blob)
+    ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    refs=src.paragraphs[index]._p.xpath('.//w:footnoteReference')
+    total=0
+    for ref in refs:
+        note=notes.xpath('./w:footnote[@w:id=$ident]',namespaces=ns,ident=ref.get(qn('w:id')))
+        if len(note)!=1:raise ValueError('Footnote reference cannot be resolved')
+        total+=len(''.join(note[0].xpath('.//w:t/text()',namespaces=ns)))
+    if total>320:raise ValueError('Footnote is too long for the situation page; manual pagination required')
+    node=deepcopy(src.paragraphs[index]._p)
+    body.insert(len(body)-1,node);p=Paragraph(node,doc)
+    pp=p._p.get_or_add_pPr()
+    if pp.find(qn('w:bidi')) is None:pp.append(OxmlElement('w:bidi'))
+    p.alignment=WD_ALIGN_PARAGRAPH.JUSTIFY
+    fmt=p.paragraph_format
+    fmt.left_indent=Pt(x-doc.sections[0].left_margin.pt)
+    fmt.right_indent=Pt(595.28-x-width-doc.sections[0].right_margin.pt)
+    fmt.first_line_indent=Pt(0);fmt.space_before=Pt(y-1-doc.sections[0].top_margin.pt)
+    fmt.space_after=Pt(0);fmt.line_spacing=1.3
+    fmt.keep_with_next=False;fmt.page_break_before=False
+    for run in p.runs:
+        rp=run._r.get_or_add_rPr();fonts=rp.find(qn('w:rFonts'))
+        if fonts is None:fonts=OxmlElement('w:rFonts');rp.insert(0,fonts)
+        for a in ('ascii','hAnsi','eastAsia','cs'):fonts.set(qn('w:'+a),'Yekan Bakh')
+        run.font.size=Pt(8.5);run.font.color.rgb=RGBColor.from_string('333333')
+        sz=rp.find(qn('w:szCs'))
+        if sz is None:sz=OxmlElement('w:szCs');rp.append(sz)
+        sz.set(qn('w:val'),'17')
+        if rp.find(qn('w:rtl')) is None:rp.append(OxmlElement('w:rtl'))
+
 def build(output, situation_index=12):
     # Page 10: short chapter label as in the reference; original full heading is
     # reproduced, editable, as page 11's title.
@@ -70,8 +114,12 @@ def build(output, situation_index=12):
     for points in [(194,177,254,210),(254,210,254,311),(254,311,194,279),(194,279,194,177),
                    (328,177,270,210),(270,210,270,311),(270,311,328,279),(328,279,328,177)]:paint(r,line(*points))
     paint(r,shape('oval',242,239,5,5,'FFFFFF',4,stroke=RED),shape('oval',276,239,5,5,'FFFFFF',4,stroke=RED))
-    txt(r,situation_index+1,74,342,446,100,8.5,'333333',False,'both')
-    txt(r,situation_index+2,74,445,446,65,8.5,'333333',False,'both')
+    has_note=bool(src.paragraphs[situation_index+1]._p.xpath('.//w:footnoteReference'))
+    if has_note:
+        inline_note_paragraph(situation_index+1,74,342,446)
+    else:
+        txt(r,situation_index+1,74,342,446,100,8.5,'333333',False,'both')
+    txt(r,situation_index+2,74,425 if has_note else 445,446,65,8.5,'333333',False,'both')
     doc.core_properties.title='صفحات ۱ تا ۱۱ پیشنهاد بانک پاسارگاد';doc.save(output)
 
 if __name__ == '__main__':

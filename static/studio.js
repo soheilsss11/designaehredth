@@ -15,4 +15,4 @@ async function build(kind){if(!analysis){toast('ابتدا متن را بررس�
 $('word').onclick=()=>build('docx');$('pdf').onclick=()=>build('pdf');
 
 async function sample(name){try{const r=await fetch('/api/studio/example/'+name);const d=await r.json();if(!r.ok)throw Error(d.error);$('plan').value=JSON.stringify(d,null,2);toast('نقشه نمونه است؛ شماره‌ها را با متن خود تطبیق دهید.')}catch(e){toast(e.message)}}
-$('sampleQuestions').onclick=()=>sample('questions');$('sampleDetailed').onclick=()=>sample('detailed');
+$('sampleQuestions').onclick=()=>sample('questions');$('sampleDetailed').onclick=()=>sample('detailed');$('sampleRightel').onclick=()=>sample('rightel');

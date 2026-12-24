@@ -106,7 +106,7 @@ def model_map(doc):
     key=request.form.get('key','').strip(); model=request.form.get('model','').strip()
     if not key or not model: raise ValueError('کلید API و شناسه مدل را در تنظیمات وارد کنید.')
     url=endpoint(request.form.get('base','').strip())
-    examples=[json.loads((ROOT/'plans'/name).read_text(encoding='utf8')) for name in ('mellat-layout.json','parsarian-layout.json')]
+    examples=[json.loads((ROOT/'plans'/name).read_text(encoding='utf8')) for name in ('mellat-layout.json','parsarian-layout.json','rightel-layout.json')]
     paragraphs=[{'index':i,'text':p.text} for i,p in enumerate(doc.paragraphs)]
     instruction=('Return only a JSON map of paragraph indices for an existing Word proposal. '
       'Never rewrite, add or omit text; all nonempty paragraphs must be mapped exactly once. '
@@ -130,7 +130,7 @@ def model_map(doc):
 
 @studio.get('/api/studio/example/<name>')
 def example(name):
-    names={'questions':'mellat-layout.json','detailed':'parsarian-layout.json'}
+    names={'questions':'mellat-layout.json','detailed':'parsarian-layout.json','rightel':'rightel-layout.json'}
     if name not in names: return jsonify(error='نمونه ناشناخته است.'),404
     return jsonify(json.loads((ROOT/'plans'/names[name]).read_text(encoding='utf8')))
 
