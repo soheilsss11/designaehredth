@@ -80,7 +80,9 @@ def shape(index, cell, layout):
     size=8.5 if kind=='head' else 7.5
     line=9.5 if kind=='head' else 9.2
     lines=text.split('\n')
-    inset_top=max(0, (height - len(lines)*line)/2)
+    # Account for the font ascent and the top inset Word/LibreOffice add
+    # within VML text boxes; centering line boxes alone places glyphs low.
+    inset_top=max(0, (height - len(lines)*line)/2 - 5.3)
     arc=100 if kind == 'head' else (82 if h <= 81 else 38)
     runs=[]
     for i,s in enumerate(lines):
