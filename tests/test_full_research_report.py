@@ -1,0 +1,54 @@
+"""Regression checks for the rounded, content-preserving report build."""
+import collections
+import json
+import sys
+import unittest
+from pathlib import Path
+from zipfile import ZipFile
+from docx import Document
+from lxml import etree
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+from audit_research_report import compare
+
+class FullReportTest(unittest.TestCase):
+    def test_cover_rounded_shapes_footer(self):
+        with ZipFile(ROOT/'research-report-rounded.docx') as z:
+            root=etree.fromstring(z.read('word/document.xml'))
+            ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+            cover=root.xpath('//*[local-name()="Choice"]//w:txbxContent/w:p',namespaces=ns)
+            self.assertEqual([''.join(p.xpath('.//w:t/text()',namespaces=ns)) for p in cover[:3]],[
+                'گزارش هوشمندی بازار',
+                'انتشارات لیلة‌القدر (عین‌صاد) | بازار کتاب ایران با الگوبرداری از ناشران جهانی',
+                '• ایران • ۱۴۰۵'])
+            cells=root.xpath('//*[local-name()="roundrect" and starts-with(@id,"reportCell")]')
+            self.assertEqual(len(cells),6887)
+            self.assertEqual({c.get('fillcolor') for c in cells},{'#EE3D50','#D2D1D1','#808285'})
+            for c in cells:
+                self.assertTrue(c.xpath('.//*[local-name()="jc" and @w:val="center"]',namespaces=ns))
+            footer=z.read('word/footer1.xml').decode('utf8')
+            self.assertIn('centeredPageNumber',footer);self.assertIn(' PAGE ',footer)
+            self.assertIn('w:val="center"',footer)
+        self.assertEqual(len(Document(ROOT/'research-report-rounded.docx').tables),193)
+    def test_source_preservation_when_present(self):
+        source=ROOT/'.cache/report/source.docx'
+        if not source.exists():self.skipTest('Original report is not stored in this branch')
+        out=ROOT/'research-report-rounded.docx';report=compare(source,out)
+        self.assertEqual(report['tables']['changed_indices'],[])
+        self.assertEqual(report['embedded_images']['missing_total'],0)
+        self.assertEqual(report['hyperlinks']['missing_total'],0)
+        self.assertEqual(report['hyperlinks']['added_total'],0)
+        self.assertEqual(report['bookmarks']['missing_total'],0)
+        self.assertEqual(report['paragraphs']['missing_total'],2)
+        self.assertEqual(report['paragraphs']['added_total'],2)
+        a=Document(source);b=Document(out)
+        self.assertEqual([p.text for p in a.paragraphs[3:] if p.text.strip()],
+                         [p.text for p in b.paragraphs if p.text.strip()])
+        self.assertEqual(report['source_counts']['image_uses'],27)
+    def test_center_calibration(self):
+        data=json.loads((ROOT/'plans/research-report-centering.json').read_text())
+        self.assertEqual(data['shape_count'],6887)
+        self.assertEqual(len(data['grow_row_containing_shapes']),3)
+
+if __name__=='__main__':unittest.main()
