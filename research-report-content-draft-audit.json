@@ -1,0 +1,63 @@
+{
+  "source": ".cache/report/source.docx",
+  "output": "research-report-content-draft.docx",
+  "source_counts": {
+    "nonempty_paragraphs": 7801,
+    "tables": 193,
+    "image_uses": 27,
+    "hyperlinks": 253,
+    "bookmarks": 26,
+    "drawings": 27
+  },
+  "paragraphs": {
+    "missing_total": 0,
+    "added_total": 0,
+    "missing_examples": [],
+    "added_examples": []
+  },
+  "tables": {
+    "source_count": 193,
+    "output_count": 193,
+    "changed_indices": []
+  },
+  "embedded_images": {
+    "missing_total": 0,
+    "added_total": 2,
+    "missing_examples": [],
+    "added_examples": [
+      [
+        "93ac304ea706cbcba14c6b964e704de1960e57896088c7fa8411603ca3513aae",
+        1
+      ],
+      [
+        "0b4fac5659b3444423bb673d22684a93f5af0fb77752541ffe36b138989e4df4",
+        1
+      ]
+    ]
+  },
+  "hyperlinks": {
+    "missing_total": 0,
+    "added_total": 0,
+    "missing_examples": [],
+    "added_examples": []
+  },
+  "bookmarks": {
+    "missing_total": 0,
+    "added_total": 0,
+    "missing_examples": [],
+    "added_examples": []
+  },
+  "source_header_footer_text": {
+    "word/endnotes.xml": "",
+    "word/footer1.xml": "نسخه مبتنی بر منابع عمومی  •  ۲۴ نوامبر ۲۰۲۶  •  صفحه 1 از 1",
+    "word/header1.xml": "انتشارات لیلة‌القدر  |  گزارش هوشمندی بازار",
+    "word/footnotes.xml": ""
+  },
+  "output_header_footer_text": {
+    "word/footnotes.xml": "",
+    "word/endnotes.xml": "",
+    "word/header1.xml": "انتشارات لیلة‌القدر  |  گزارش هوشمندی بازار",
+    "word/footer1.xml": "نسخه مبتنی بر منابع عمومی  •  ۲۴ نوامبر ۲۰۲۶  •  صفحه 1 از 1"
+  },
+  "limitations": "Paragraph order outside tables and visual rendering are not checked."
+}

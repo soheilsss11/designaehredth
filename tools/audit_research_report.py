@@ -22,6 +22,10 @@ NS={'w':W,'r':R,'p':P}
 def snapshot(path):
     with ZipFile(path) as z:
         root=etree.fromstring(z.read('word/document.xml'))
+        # Office alternate-content fallbacks duplicate the same visible object.
+        # Compare one branch, not both copies of a cover title or picture.
+        for fallback in root.xpath('//*[local-name()="AlternateContent"]/*[local-name()="Fallback"]'):
+            fallback.getparent().remove(fallback)
         relationships=etree.fromstring(z.read('word/_rels/document.xml.rels'))
         rel={e.get('Id'):e.get('Target') for e in relationships}
         # Ordinary text containers exclude any containing paragraphs nested in
