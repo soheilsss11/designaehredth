@@ -20,7 +20,7 @@ source=Document(sys.argv[1]);doc=Document(sys.argv[3] if len(sys.argv)>3 else ro
 body=doc.element.body
 # Reserve vertical space for the real footnote rather than clipping it at the page edge.
 doc.sections[0].bottom_margin=Pt(55)
-if '--questions' in sys.argv or '--themes-extra' in sys.argv:
+if '--questions' in sys.argv or '--themes-extra' in sys.argv or '--extended-questions' in sys.argv:
     # Footnotes need real page margins; paragraph indentation below is adjusted
     # so the approved page-seven body keeps its original physical position.
     doc.sections[0].left_margin=Pt(60);doc.sections[0].right_margin=Pt(60)
@@ -109,11 +109,12 @@ def number(run,n,right=False):
 def header(run,title):
     paint(run,shape('oval',503.4,88.2,17.7,17.7,RED,5))
     # Long headings are allowed two lines without squeezing the source text.
-    textbox(run,title,195,84,301,42 if len(title)>45 else 26,10 if len(title)>45 else 11,RED,'right',True)
+    textbox(run,title,195,84,301,55 if len(title)>75 else (42 if len(title)>45 else 26),9 if len(title)>75 else (10 if len(title)>45 else 11),RED,'right',True)
 
 def attach_text(index,top,after=0):
     e=deepcopy(source.paragraphs[index]._p);body.insert(len(body)-1,e);p=Paragraph(e,doc)
-    format_p(p,8.5);p.paragraph_format.left_indent=Pt(24.5 if ('--questions' in sys.argv or '--themes-extra' in sys.argv) else 84.5);p.paragraph_format.right_indent=Pt(34.3 if ('--questions' in sys.argv or '--themes-extra' in sys.argv) else 94.3)
+    format_p(p,8.5);extended=any(flag in sys.argv for flag in ('--questions','--themes-extra','--extended-questions'))
+    p.paragraph_format.left_indent=Pt(24.5 if extended else 84.5);p.paragraph_format.right_indent=Pt(34.3 if extended else 94.3)
     p.paragraph_format.space_before=Pt(top);p.paragraph_format.space_after=Pt(after)
     return p
 
@@ -128,21 +129,32 @@ paint(r,shape('roundrect',142.3,98.4,36,36,'FFFFFF',2,outline=RED,extra='arcsize
       shape('roundrect',420,447,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',419,446,38,20,'FFFFFF',3),shape('rect',419,446,20,38,'FFFFFF',3),
       shape('rect',0,482.5,438,.65,RED,4),
-      shape('rect',455.4,390 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 366,.65,
-            75 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 99,RED,4))
+      shape('rect',455.4,450 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>800 else (390 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 366),.65,
+            15 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>800 else (75 if len(source.paragraphs[4].text)+len(source.paragraphs[5].text)>550 else 99),RED,4))
 # The exact source heading is in the top line above (not duplicated in body).
 attach_text(4,245,8);attach_text(5,0,0)
 
 # Page 8. Two intact, editable paragraphs. The red introduction panel adapts
 # to the longer Pasargad copy rather than importing dотone text.
 r=anchor();number(r,3,True);header(r,'هدف این سند')
-paint(r,shape('roundrect',64.4,130.7,389.4,105,RED,2,extra='arcsize="50%"'),
+extra_opening='--extended-questions' in sys.argv
+paint(r,shape('roundrect',64.4,130.7,389.4,125 if extra_opening else 105,RED,2,extra='arcsize="50%"'),
       shape('roundrect',507.4,447,36,36,'FFFFFF',2,outline=RED,extra='arcsize="50%"'),
       shape('rect',506.5,446,38,20,'FFFFFF',3),shape('rect',525,446,20,38,'FFFFFF',3),
       shape('rect',507.4,119,0.65,346,RED,4),shape('rect',525,482.5,70,.65,RED,4),
-      shape('rect',335.7,268,.65,105,RED,2))
-textbox(r,6,85,141,348,83,8.5,'FFFFFF','both',False)
-textbox(r,7,63,260,255,125,8.5,'333333','both',False)
+      shape('rect',335.7,288 if extra_opening else 268,.65,125 if extra_opening else 105,RED,2))
+textbox(r,6,85,141,348,105 if extra_opening else 83,8.5,'FFFFFF','both',False)
+textbox(r,7,63,280 if extra_opening else 260,255,140 if extra_opening else 125,8.5,'333333','both',False)
+
+if extra_opening:
+    # Additional real introductory paragraphs, never an empty decorative page.
+    if len(source.paragraphs[8].text)>500 or len(source.paragraphs[9].text)>400:
+        raise ValueError('Extended opening requires manual pagination')
+    r=anchor();number(r,4);header(r,'ادامه مرور کلان')
+    for idx,y,height in ((8,134,170),(9,335,140)):
+        paint(r,shape('roundrect',64,y,450,height,'FFFFFF',2,outline=RED,extra='arcsize="25%"'))
+        textbox(r,idx,84,y+14,410,height-28,8.5,'333333','both',False)
+
 
 # When source items are full questions rather than labelled themes, keep each
 # question intact and avoid inventing pill labels from the whole paragraph.
@@ -157,14 +169,14 @@ if '--themes-extra' in sys.argv:
         textbox(r,idx,100,y+18,381,27,8,'333333','center',False)
     paint(r,shape('roundrect',79.4,458,424,45,RED,3,extra='arcsize="50%"'))
     textbox(r,12,100,465,381,32,8.5,'FFFFFF','center',False)
-elif '--questions' in sys.argv:
-    r=anchor();number(r,4);header(r,source.paragraphs[3].text)
-    for i,idx in enumerate((8,9,10)):
+elif '--questions' in sys.argv or extra_opening:
+    r=anchor();number(r,5 if extra_opening else 4);header(r,source.paragraphs[3].text)
+    for i,idx in enumerate((10,11,12) if extra_opening else (8,9,10)):
         y=144+i*99
         paint(r,shape('roundrect',79.4,y,424,86,'FFFFFF',3,outline=RED,extra='arcsize="30%"'))
         textbox(r,idx,100,y+12,381,64,8.5,'333333','both',False)
     paint(r,shape('roundrect',79.4,458,424,45,RED,3,extra='arcsize="50%"'))
-    textbox(r,11,100,465,381,32,8.5,'FFFFFF','center',False)
+    textbox(r,13 if extra_opening else 11,100,465,381,32,8.5,'FFFFFF','center',False)
 else:
     # Page 9. Three rows correspond to the three source themes. Full source
     # paragraphs are kept intact rather than manufacturing a fourth theme.

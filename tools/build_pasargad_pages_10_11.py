@@ -31,7 +31,16 @@ def anchor():
 def txt(r,value,x,y,w,h,size,color='333333',bold=False,align='both',z=20):
     raw=f'<w:pict {NS}><v:shape type="#_x0000_t202" style="{css(x,y,w,h,z)};v-text-anchor:middle" filled="f" stroked="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:f;direction:rtl;mso-direction-alt:rtl"><w:txbxContent><w:p/></w:txbxContent></v:textbox></v:shape></w:pict>'
     pict=parse_xml(raw);box=pict.xpath('.//*[local-name()="txbxContent"]')[0];box.remove(box[0])
-    if isinstance(value,int):node=deepcopy(src.paragraphs[value]._p)
+    if isinstance(value,int):
+        node=deepcopy(src.paragraphs[value]._p)
+        # Cards already express list structure; source list styles can inherit
+        # incompatible Wingdings/private-use bullets from another document.
+        pp=node.find(qn('w:pPr'))
+        if pp is not None:
+            style=pp.find(qn('w:pStyle'))
+            if style is not None and style.get(qn('w:val'),'').lower().startswith('listbullet'):
+                pp.remove(style)
+                for numbering in pp.findall(qn('w:numPr')):pp.remove(numbering)
     else:
         node=OxmlElement('w:p');run=OxmlElement('w:r');t=OxmlElement('w:t');t.text=value
         if value.startswith(' ') or value.endswith(' '):t.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
@@ -62,7 +71,7 @@ def inline_note_paragraph(index, x, y, width):
     renderers lose pages or relocate the note. Preserve the original runs and
     reference while letting the document engine place the note on this page.
     """
-    if len(src.paragraphs[index].text)>360 or len(src.paragraphs[index+1].text)>260:
+    if len(src.paragraphs[index].text)>400 or len(src.paragraphs[index+1].text)>260:
         raise ValueError('Situation text is too long to fit alongside its footnote; manual pagination required')
     # Reserve adequate room for the real note. Reject unusually long notes
     # rather than letting a renderer overlap or lose following pages.
@@ -99,7 +108,7 @@ def inline_note_paragraph(index, x, y, width):
         sz.set(qn('w:val'),'17')
         if rp.find(qn('w:rtl')) is None:rp.append(OxmlElement('w:rtl'))
 
-def build(output, situation_index=12):
+def build(output, situation_index=12, situation_number='۶'):
     # Page 10: short chapter label as in the reference; original full heading is
     # reproduced, editable, as page 11's title.
     chapter=re.sub(r'^\s*[۰-۹0-9]+\.\s*','',src.paragraphs[situation_index].text).split(':',1)[0].strip()
@@ -107,7 +116,7 @@ def build(output, situation_index=12):
     r=anchor();paint(r,shape('rect',0,0,595.28,595.28,'EF3D50',-20),shape('oval',394.8,278.1,36.8,36.8,'FFFFFF',4))
     txt(r,chapter,115,262,270,65,24,'FFFFFF',True,'right',5)
     # Page 11: outline and doors are independent editable objects, not a page image.
-    r=anchor();badge(r,'۶',31.03)
+    r=anchor();badge(r,situation_number,31.03)
     paint(r,shape('oval',503,98,17.7,17.7,RED,5),shape('roundrect',132.8,165.9,325.9,152.6,'FFFFFF',2,stroke=RED,extra='arcsize="25%"'),
           shape('oval',124,309,17.7,17.7,RED,5))
     txt(r,situation_index,160,87,335,34,10,RED,True,'right')

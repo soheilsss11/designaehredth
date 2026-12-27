@@ -1,5 +1,7 @@
 # Assets for the proposal samples
 
+- `laylat-mark-white.png` is a white, background-removed adaptation of the publisher mark displayed at https://www.iranketab.ir/publisher/4578-%D9%84%DB%8C%D9%84%D9%87-%D8%A7%D9%84%D9%82%D8%AF%D8%B1 (217 × 232 search preview). The mark is also visually consistent with the publisher logo shown at https://ketabonline.ir/publisher/%D9%84%DB%8C%D9%84%D8%A9%D8%A7%D9%84%D9%82%D8%AF%D8%B1. This is not a verified vector master; trademark and copyright rights remain with their respective owners.
+
 - `rightel-mark-white.png` is a white, transparent adaptation of the Rightel mark shown at https://worldvectorlogo.com/logo/rightel-logo-1 (500 × 260 search preview, cropped to its visible pixels). The logo is a Rightel trademark; source and trademark rights remain with their owner. A higher-resolution authorized master can replace it if available.
 
 - `pasargad-mark.svg` comes from https://github.com/masihgh/iranian-bank-list/blob/HEAD/images/pasargad.svg, distributed in that repository under the MIT licence in `pasargad-mark-LICENSE.txt`. The mark is a bank trademark; the licence on the repository does not grant trademark rights. `pasargad-mark.png` is a raster conversion for Word rendering.
