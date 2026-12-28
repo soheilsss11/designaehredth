@@ -1,0 +1,20 @@
+{
+  "opening_style": "questions",
+  "situation_heading": 12,
+  "axes": [15, 17, 19, 21, 23, 25],
+  "axis_letters": ["الف", "ب", "پ", "ت", "ث", "ج"],
+  "conclusions": [27, 28],
+  "solution_heading": 29,
+  "solution_intro": 30,
+  "solutions": [31, 36, 41, 46, 51, 56],
+  "solution_details": [[33, 34, 35], [38, 39, 40], [43, 44, 45], [48, 49, 50], [53, 54, 55], [58, 59, 60]],
+  "examples_heading": 61,
+  "examples_intro": 62,
+  "examples": [63, 65, 67, 69],
+  "harmony_heading": 71,
+  "harmony_description": 72,
+  "cooperation_heading": 73,
+  "cooperation_description": 74,
+  "next_step_heading": 75,
+  "next_step_description": 76
+}

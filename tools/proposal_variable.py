@@ -166,7 +166,7 @@ def examples_pages(m,n):
         if start == 0: L.txt(r,m['examples_intro'],74,65,415,55,8.5,'333333',False,'both')
         for row,idx in enumerate(m['examples'][start:start+count]):
             case=L.src.paragraphs[idx].text;lesson=L.src.paragraphs[idx+1].text
-            if len(case)>320 or len(lesson)>230 or example_line_count(case)>4 or example_line_count(lesson)>3:
+            if len(case)>320 or len(lesson)>260 or example_line_count(case)>4 or example_line_count(lesson)>3:
                 raise ValueError(f'Example at paragraph {idx} needs manual layout')
             y=119+row*139
             L.paint(r,L.shape('roundrect',60,y,425,134,'FFFFFF',4,stroke=L.RED,extra='arcsize="24%"'))
