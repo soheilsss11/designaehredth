@@ -164,11 +164,19 @@ def main():
             vals=[]
             for col,cell in enumerate(row.cells):
                 w=max(12,cols[col].width.pt-4)
-                lines=count_lines(cell.text,max(4,w-10))
-                vals.append((w,lines,cell))
-            height=max(26,max(n*10+13 for _,n,_ in vals));maxheight=max(height,maxheight)
+                # Keep the visual centering estimate separate from the sizing
+                # estimate. Word and LibreOffice can break the same RTL text
+                # differently, including when Word substitutes a missing font.
+                # Reserve space for wrapping at 72% of the usable width plus
+                # more than two extra lines, rather than fitting a single
+                # renderer's estimate tightly around the current text.
+                usable=max(4,w-10)
+                lines=count_lines(cell.text,usable)
+                reserved=count_lines(cell.text,max(4,usable*.72))
+                vals.append((w,lines,reserved,cell))
+            height=max(30,max(reserved*10+(20 if reserved==1 else 25) for _,_,reserved,_ in vals));maxheight=max(height,maxheight)
             if height>625:raise ValueError(f'Table {ti+1}, row {rowno+1} too tall for a page: {height}pt')
-            for colno,(w,n,cell) in enumerate(vals):
+            for colno,(w,n,reserved,cell) in enumerate(vals):
                 copied=[deepcopy(p._p) for p in cell.paragraphs]
                 cell.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
                 cp=cell._tc.get_or_add_tcPr()

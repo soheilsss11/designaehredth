@@ -1,6 +1,7 @@
 """Regression checks for the rounded, content-preserving report build."""
 import collections
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -27,6 +28,12 @@ class FullReportTest(unittest.TestCase):
             self.assertEqual({c.get('fillcolor') for c in cells},{'#EE3D50','#D2D1D1','#808285'})
             for c in cells:
                 self.assertTrue(c.xpath('.//*[local-name()="jc" and @w:val="center"]',namespaces=ns))
+                height=float(re.search(r'height:([0-9.]+)pt',c.get('style')).group(1))
+                self.assertGreaterEqual(height,30, 'Every textbox needs spare vertical room')
+            for row in root.xpath('//w:tr',namespaces=ns):
+                shapes=row.xpath('.//*[local-name()="roundrect" and starts-with(@id,"reportCell")]')
+                heights={re.search(r'height:([0-9.]+)pt',shape.get('style')).group(1) for shape in shapes}
+                self.assertLessEqual(len(heights),1, 'A row must size all its shapes together')
             self.assertFalse(root.xpath('//w:tblStyle[@w:val="TableGrid"]',namespaces=ns))
             self.assertFalse(root.xpath('//w:tblBorders/*[not(@w:val="nil")]|//w:tcBorders/*[not(@w:val="nil")]',namespaces=ns))
             self.assertNotIn('تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶ برابر با ۳ آذر ۱۴۰۵ · آخرین داده بازار: کاغذ و تعرفه‌های آبان ۱۴۰۵', ''.join(root.xpath('//w:body/w:p//w:t/text()',namespaces=ns)))
