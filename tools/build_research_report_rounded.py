@@ -237,5 +237,15 @@ def main():
         new=int(spacing.get(qn('w:before'),'0'))-round(delta*20)
         if new<0:raise ValueError(f'Centering would clip cell {key}; recalibration required')
         spacing.set(qn('w:before'),str(new))
+    # The Word-tested sample revealed that fixed paragraph-before spacing,
+    # calibrated in LibreOffice, can consume the space needed by wrapped text
+    # in Word. Use Word's own middle anchor and text-fit behavior instead, as
+    # confirmed on the user's three problematic tables.
+    for shape in all_shapes:
+        shape.set('style',shape.get('style').replace('v-text-anchor:top','v-text-anchor:middle'))
+        textbox=shape.xpath('./*[local-name()="textbox"]')[0]
+        textbox.set('style',textbox.get('style').replace('mso-fit-shape-to-text:f','mso-fit-shape-to-text:t'))
+        for spacing in shape.xpath('.//*[local-name()="pPr"]/*[local-name()="spacing"]'):
+            spacing.set(qn('w:before'),'0')
     doc.save(OUT);print(f'{OUT}: {len(doc.tables)} tables, {shapes} editable shapes, maximum row height {maxheight}pt')
 if __name__=='__main__':main()

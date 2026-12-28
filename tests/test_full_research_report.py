@@ -28,6 +28,11 @@ class FullReportTest(unittest.TestCase):
             self.assertEqual({c.get('fillcolor') for c in cells},{'#EE3D50','#D2D1D1','#808285'})
             for c in cells:
                 self.assertTrue(c.xpath('.//*[local-name()="jc" and @w:val="center"]',namespaces=ns))
+                self.assertIn('v-text-anchor:middle',c.get('style'))
+                textbox=c.xpath('./*[local-name()="textbox"]')[0]
+                self.assertIn('mso-fit-shape-to-text:t',textbox.get('style'))
+                spacing=c.xpath('.//*[local-name()="pPr"]/*[local-name()="spacing"]')
+                self.assertTrue(all(x.get('{%s}before' % ns['w'])=='0' for x in spacing))
                 height=float(re.search(r'height:([0-9.]+)pt',c.get('style')).group(1))
                 self.assertGreaterEqual(height,30, 'Every textbox needs spare vertical room')
             for row in root.xpath('//w:tr',namespaces=ns):
@@ -56,6 +61,15 @@ class FullReportTest(unittest.TestCase):
         self.assertEqual([p.text for p in a.paragraphs[3:] if p.text.strip() and not p.text.startswith('تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶')],
                          [p.text for p in b.paragraphs if p.text.strip()])
         self.assertEqual(report['source_counts']['image_uses'],27)
+    def test_approved_word_sample_matches_full_report(self):
+        full=Document(ROOT/'research-report-rounded.docx')
+        sample=Document(ROOT/'research-report-word-fit-test.docx')
+        for sample_index,full_index in enumerate((4,9,61)):
+            full_shapes=full.tables[full_index]._tbl.xpath('.//*[local-name()="roundrect" and starts-with(@id,"reportCell")]')
+            sample_shapes=sample.tables[sample_index]._tbl.xpath('.//*[local-name()="roundrect" and starts-with(@id,"reportCell")]')
+            self.assertEqual([etree.tostring(x) for x in full_shapes],
+                             [etree.tostring(x) for x in sample_shapes])
+
     def test_center_calibration(self):
         data=json.loads((ROOT/'plans/research-report-centering.json').read_text())
         self.assertEqual(data['shape_count'],6887)
