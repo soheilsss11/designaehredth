@@ -1,146 +1,85 @@
 {
-  "source_commit": "3e65424",
-  "source_file": "report-لیله القدر.docx",
-  "intentional_changes": "دو بند عنوان/تاریخ با عنوان و تاریخ مورد درخواست کاربر جایگزین، زیرعنوان به جلد منتقل و سرصفحه و پاصفحه منبع با قالب جایگزین شدند.",
-  "structural_audit": {
-    "source": ".cache/report/source.docx",
-    "output": "research-report-rounded.docx",
-    "source_counts": {
-      "nonempty_paragraphs": 7801,
-      "tables": 193,
-      "image_uses": 27,
-      "hyperlinks": 253,
-      "bookmarks": 26,
-      "drawings": 27
-    },
-    "paragraphs": {
-      "missing_total": 2,
-      "added_total": 2,
-      "missing_examples": [
-        [
-          "گزارش هوشمندی بازار  •  ایران  •  ۱۴۰۵",
-          1
-        ],
-        [
-          "گزارش هوشمندی بازار و راهبرد رشد",
-          1
-        ]
-      ],
-      "added_examples": [
-        [
-          "گزارش هوشمندی بازار",
-          1
-        ],
-        [
-          "• ایران • ۱۴۰۵",
-          1
-        ]
-      ]
-    },
-    "tables": {
-      "source_count": 193,
-      "output_count": 193,
-      "changed_indices": []
-    },
-    "embedded_images": {
-      "missing_total": 0,
-      "added_total": 2,
-      "missing_examples": [],
-      "added_examples": [
-        [
-          "93ac304ea706cbcba14c6b964e704de1960e57896088c7fa8411603ca3513aae",
-          1
-        ],
-        [
-          "0b4fac5659b3444423bb673d22684a93f5af0fb77752541ffe36b138989e4df4",
-          1
-        ]
-      ]
-    },
-    "hyperlinks": {
-      "missing_total": 0,
-      "added_total": 0,
-      "missing_examples": [],
-      "added_examples": []
-    },
-    "bookmarks": {
-      "missing_total": 0,
-      "added_total": 0,
-      "missing_examples": [],
-      "added_examples": []
-    },
-    "source_header_footer_text": {
-      "word/endnotes.xml": "",
-      "word/footer1.xml": "نسخه مبتنی بر منابع عمومی  •  ۲۴ نوامبر ۲۰۲۶  •  صفحه 1 از 1",
-      "word/header1.xml": "انتشارات لیلة‌القدر  |  گزارش هوشمندی بازار",
-      "word/footnotes.xml": ""
-    },
-    "output_header_footer_text": {
-      "word/footnotes.xml": "",
-      "word/endnotes.xml": "",
-      "word/header1.xml": "",
-      "word/footer1.xml": "2"
-    },
-    "limitations": "Paragraph order outside tables and visual rendering are not checked."
+  "source": ".cache/report/source.docx",
+  "output": "research-report-rounded.docx",
+  "source_counts": {
+    "nonempty_paragraphs": 7801,
+    "tables": 193,
+    "image_uses": 27,
+    "hyperlinks": 253,
+    "bookmarks": 26,
+    "drawings": 27
   },
-  "render_audit": {
-    "pages": 188,
-    "links": 253,
-    "images": 27,
-    "image_pages": [
-      22,
-      28,
-      36,
-      36,
-      37,
-      41,
-      44,
-      49,
-      52,
-      61,
-      61,
-      62,
-      67,
-      71,
-      73,
-      76,
-      77,
-      78,
-      79,
-      113,
-      117,
-      125,
-      127,
-      138,
-      139,
-      148,
-      178
-    ],
-    "empty_body_pages": [],
-    "outside_page_characters": 0,
-    "outside_page_examples": [],
-    "expected_cells": 6887,
-    "rendered_shapes": 7215,
-    "matched_position": 6887,
-    "repeated_headers": 328,
-    "cell_character_mismatches": 1,
-    "mismatch_examples": [
+  "paragraphs": {
+    "missing_total": 3,
+    "added_total": 2,
+    "missing_examples": [
       [
-        161,
-        5794,
-        169,
-        139,
-        3,
-        1,
-        0,
-        "نَب‌فالوور",
-        "ب‌فالوور"
+        "گزارش هوشمندی بازار  •  ایران  •  ۱۴۰۵",
+        1
+      ],
+      [
+        "گزارش هوشمندی بازار و راهبرد رشد",
+        1
+      ],
+      [
+        "تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶ برابر با ۳ آذر ۱۴۰۵ · آخرین داده بازار: کاغذ و تعرفه‌های آبان ۱۴۰۵",
+        1
       ]
     ],
-    "corrections": {},
-    "center_offset_over_3pt": 0,
-    "center_offset_examples": []
+    "added_examples": [
+      [
+        "گزارش هوشمندی بازار",
+        1
+      ],
+      [
+        "۱۴۰۵",
+        1
+      ]
+    ]
   },
-  "extraction_note": "تنها اختلاف مقایسه نویسه در PDF مربوط به «نَب‌فالوور» است؛ جست‌وجوی PDF وجود «نَ» را با کادر عرض صفر نشان می‌دهد و متن کامل در Word حفظ شده است.",
-  "render_limitations": "LibreOffice preview uses substitutes for Doran, B Zar and Yekan Bakh BlackSemiCondensed; Word layout and exact fonts require validation with licensed fonts. Image colors remain original."
+  "tables": {
+    "source_count": 193,
+    "output_count": 193,
+    "changed_indices": []
+  },
+  "embedded_images": {
+    "missing_total": 0,
+    "added_total": 2,
+    "missing_examples": [],
+    "added_examples": [
+      [
+        "93ac304ea706cbcba14c6b964e704de1960e57896088c7fa8411603ca3513aae",
+        1
+      ],
+      [
+        "0b4fac5659b3444423bb673d22684a93f5af0fb77752541ffe36b138989e4df4",
+        1
+      ]
+    ]
+  },
+  "hyperlinks": {
+    "missing_total": 0,
+    "added_total": 0,
+    "missing_examples": [],
+    "added_examples": []
+  },
+  "bookmarks": {
+    "missing_total": 0,
+    "added_total": 0,
+    "missing_examples": [],
+    "added_examples": []
+  },
+  "source_header_footer_text": {
+    "word/endnotes.xml": "",
+    "word/footer1.xml": "نسخه مبتنی بر منابع عمومی  •  ۲۴ نوامبر ۲۰۲۶  •  صفحه 1 از 1",
+    "word/header1.xml": "انتشارات لیلة‌القدر  |  گزارش هوشمندی بازار",
+    "word/footnotes.xml": ""
+  },
+  "output_header_footer_text": {
+    "word/footnotes.xml": "",
+    "word/endnotes.xml": "",
+    "word/header1.xml": "",
+    "word/footer1.xml": "2"
+  },
+  "limitations": "Paragraph order outside tables and visual rendering are not checked."
 }

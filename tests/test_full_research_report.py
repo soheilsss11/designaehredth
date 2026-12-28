@@ -21,12 +21,15 @@ class FullReportTest(unittest.TestCase):
             self.assertEqual([''.join(p.xpath('.//w:t/text()',namespaces=ns)) for p in cover[:3]],[
                 'گزارش هوشمندی بازار',
                 'انتشارات لیلة‌القدر (عین‌صاد) | بازار کتاب ایران با الگوبرداری از ناشران جهانی',
-                '• ایران • ۱۴۰۵'])
+                '۱۴۰۵'])
             cells=root.xpath('//*[local-name()="roundrect" and starts-with(@id,"reportCell")]')
             self.assertEqual(len(cells),6887)
             self.assertEqual({c.get('fillcolor') for c in cells},{'#EE3D50','#D2D1D1','#808285'})
             for c in cells:
                 self.assertTrue(c.xpath('.//*[local-name()="jc" and @w:val="center"]',namespaces=ns))
+            self.assertFalse(root.xpath('//w:tblStyle[@w:val="TableGrid"]',namespaces=ns))
+            self.assertFalse(root.xpath('//w:tblBorders/*[not(@w:val="nil")]|//w:tcBorders/*[not(@w:val="nil")]',namespaces=ns))
+            self.assertNotIn('تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶ برابر با ۳ آذر ۱۴۰۵ · آخرین داده بازار: کاغذ و تعرفه‌های آبان ۱۴۰۵', ''.join(root.xpath('//w:body/w:p//w:t/text()',namespaces=ns)))
             footer=z.read('word/footer1.xml').decode('utf8')
             self.assertIn('centeredPageNumber',footer);self.assertIn(' PAGE ',footer)
             self.assertIn('w:val="center"',footer)
@@ -40,10 +43,10 @@ class FullReportTest(unittest.TestCase):
         self.assertEqual(report['hyperlinks']['missing_total'],0)
         self.assertEqual(report['hyperlinks']['added_total'],0)
         self.assertEqual(report['bookmarks']['missing_total'],0)
-        self.assertEqual(report['paragraphs']['missing_total'],2)
+        self.assertEqual(report['paragraphs']['missing_total'],3)
         self.assertEqual(report['paragraphs']['added_total'],2)
         a=Document(source);b=Document(out)
-        self.assertEqual([p.text for p in a.paragraphs[3:] if p.text.strip()],
+        self.assertEqual([p.text for p in a.paragraphs[3:] if p.text.strip() and not p.text.startswith('تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶')],
                          [p.text for p in b.paragraphs if p.text.strip()])
         self.assertEqual(report['source_counts']['image_uses'],27)
     def test_center_calibration(self):

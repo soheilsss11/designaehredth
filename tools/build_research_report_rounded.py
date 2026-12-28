@@ -25,7 +25,8 @@ FONT=ROOT/'font/YekanBakh-Regular.ttf'
 NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"'
 TITLE='گزارش هوشمندی بازار'
 SUB='انتشارات لیلة‌القدر (عین‌صاد) | بازار کتاب ایران با الگوبرداری از ناشران جهانی'
-DATE='• ایران • ۱۴۰۵'
+DATE='۱۴۰۵'
+REMOVE_PARAGRAPH='تاریخ برش داده: ۲۴ نوامبر ۲۰۲۶ برابر با ۳ آذر ۱۴۰۵ · آخرین داده بازار: کاغذ و تعرفه‌های آبان ۱۴۰۵'
 OLD_SUB=SUB
 OLD_TOP='گزارش هوشمندی بازار  •  ایران  •  ۱۴۰۵'
 
@@ -79,11 +80,27 @@ def fix_footer(doc):
     # centered PAGE field so one-, two- and three-digit numbers share a centre.
     target=s.footer._element
     for child in list(target):target.remove(child)
-    p=parse_xml(f'''<w:p {NS}><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:pict><v:shape id="centeredPageNumber" type="#_x0000_t202" style="position:absolute;margin-left:24.5pt;margin-top:799pt;width:35pt;height:20pt;z-index:50;mso-position-horizontal-relative:page;mso-position-vertical-relative:page;v-text-anchor:top" filled="f" stroked="f"><v:textbox inset="0,0,0,0"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="FFFFFF"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>''')
+    p=parse_xml(f'''<w:p {NS}><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:pict><v:shape id="centeredPageNumber" type="#_x0000_t202" style="position:absolute;margin-left:24.5pt;margin-top:809pt;width:35pt;height:20pt;z-index:50;mso-position-horizontal-relative:page;mso-position-vertical-relative:page;v-text-anchor:top" filled="f" stroked="f"><v:textbox inset="0,0,0,0"><w:txbxContent><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="FFFFFF"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>''')
     target.append(p)
+    # Field formatting can be inherited from the instruction and paragraph
+    # mark rather than the cached result, notably when LibreOffice updates it.
+    for run in target.xpath('.//w:r'):
+        color_run(run,'FFFFFF',size=12)
+    for para in target.xpath('.//w:p'):
+        pp=para.get_or_add_pPr();rp=pp.find(qn('w:rPr'))
+        if rp is None:rp=OxmlElement('w:rPr');pp.append(rp)
+        val(rp,'color','FFFFFF');val(rp,'sz','24');val(rp,'szCs','24')
     s.different_first_page_header_footer=True
 
 def set_body_colors(doc):
+    # Set both style defaults and direct formatting; theme fonts otherwise win
+    # for some runs when the document is edited in Word.
+    for style in doc.styles:
+        if style.name.startswith('Heading'):
+            rp=style.element.get_or_add_rPr();fonts=rp.find(qn('w:rFonts'))
+            if fonts is None:fonts=OxmlElement('w:rFonts');rp.insert(0,fonts)
+            for a in ('ascii','hAnsi','cs','eastAsia'):fonts.set(qn('w:'+a),'Doran')
+            for a in ('asciiTheme','hAnsiTheme','cstheme','eastAsiaTheme'):fonts.attrib.pop(qn('w:'+a),None)
     # Skip cover/last art, and preserve text; only change text presentation.
     for p in doc.paragraphs:
         if p._p.xpath('.//w:txbxContent') or p._p.xpath('.//w:drawing'):
@@ -97,7 +114,11 @@ def set_body_colors(doc):
 
 def main():
     if not FONT.exists():raise SystemExit('Yekan Bakh font needed for sizing; do not embed or distribute it')
-    doc=Document(DRAFT);update_cover(doc);fix_footer(doc);set_body_colors(doc)
+    doc=Document(DRAFT);update_cover(doc)
+    matches=[p for p in doc.paragraphs if p.text==REMOVE_PARAGRAPH]
+    if len(matches)!=1:raise ValueError('Expected exactly one date-cutoff paragraph')
+    el=matches[0]._p;el.getparent().remove(el)
+    fix_footer(doc);set_body_colors(doc)
     # Shape Arabic glyphs before measuring: measuring isolated letters
     # overestimates line count and moves short text above the vertical centre.
     face=hb.Face(FONT.read_bytes());font=hb.Font(face)
@@ -132,9 +153,12 @@ def main():
             e=margins.find(qn('w:'+side))
             if e is None:e=OxmlElement('w:'+side);margins.append(e)
             e.set(qn('w:w'),'0');e.set(qn('w:type'),'dxa')
+        style=pr.find(qn('w:tblStyle'))
+        if style is not None:pr.remove(style)
         borders=pr.find(qn('w:tblBorders'))
-        if borders is not None:
-            for side in list(borders):side.set(qn('w:val'),'nil')
+        if borders is None:borders=OxmlElement('w:tblBorders');pr.append(borders)
+        for side in ('top','left','bottom','right','insideH','insideV','start','end'):
+            val(borders,side,'nil')
         cols=list(table.columns);is_multi=len(table.rows)>1
         for rowno,row in enumerate(table.rows):
             vals=[]
@@ -148,6 +172,10 @@ def main():
                 copied=[deepcopy(p._p) for p in cell.paragraphs]
                 cell.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
                 cp=cell._tc.get_or_add_tcPr()
+                cb=cp.find(qn('w:tcBorders'))
+                if cb is None:cb=OxmlElement('w:tcBorders');cp.append(cb)
+                for side in ('top','left','bottom','right','insideH','insideV','start','end','tl2br','tr2bl'):
+                    val(cb,side,'nil')
                 # Source has per-cell margins, which override table defaults.
                 cm=cp.find(qn('w:tcMar'))
                 if cm is not None:cp.remove(cm)
